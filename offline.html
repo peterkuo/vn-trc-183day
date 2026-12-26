@@ -1,0 +1,2156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="VN 183-Day Tax & TRC Check — offline Vietnam 183-day tax residency counter (progressive 5–35% vs flat 20%) and Work Permit / TRC expiry countdown.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="VN 183-Day Tax & TRC Check">
+  <meta property="og:description" content="Track Vietnam 183-day tax residency, compare resident progressive (5–35%) vs non-resident flat 20% PIT, and monitor Work Permit / TRC renewal windows offline.">
+  <title>VN 183-Day Tax &amp; TRC Check</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], input[type="date"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+input[type="date"] {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+  width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head, .section-head, .permit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="near"],
+.status-pill[data-status="prep"],
+.status-pill[data-status="window"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="urgent"],
+.status-pill[data-status="expired"] { background: var(--danger-soft); color: var(--danger) }
+.status-pill[data-status="resident"],
+.status-pill[data-status="lease_resident"],
+.status-pill[data-status="ok"] { background: var(--accent-soft); color: var(--accent) }
+.status-pill[data-status="nonresident"] { background: var(--soft); color: var(--ink) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#daysValue {
+  font-size: clamp(2rem, 6.5vw, 2.85rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.94rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-wrap {
+  display: grid;
+  gap: 4px;
+}
+
+.progress-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.18s ease;
+}
+
+.progress-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50.14%;
+  width: 2px;
+  background: var(--ink);
+}
+
+.progress-scale {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.progress-scale .mark-label {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.hero-controls {
+  display: grid;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.mode-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mode-btn {
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  min-height: 44px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  line-height: 1.25;
+}
+
+.mode-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.ref-row {
+  display: grid;
+  grid-template-columns: auto minmax(9.5rem, 11rem) 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.lease-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.lease-toggle input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.trip-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.date-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+
+.trip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.trip-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.trip-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+
+.trip-badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.trip-remove {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.trip-remove:hover { background: var(--soft); color: var(--danger) }
+
+.trip-empty {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  align-content: start;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 48px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.compare-col {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.compare-col.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.col-title {
+  margin: 0 0 2px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.kv-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.86rem;
+}
+
+.kv-row span { color: var(--muted) }
+
+.diff-callout {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#taxSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-caption {
+  text-align: center;
+  margin-top: -6px;
+}
+
+.permit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.permit-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.permit-meta {
+  display: grid;
+  gap: 2px;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.82rem }
+.accent-text { color: var(--accent) }
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 620px) {
+  .ref-row { grid-template-columns: 1fr }
+  .trip-form { grid-template-columns: 1fr }
+  .num-grid, .compare-grid, .permit-grid { grid-template-columns: 1fr }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+#share {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+  margin-bottom: 0.5rem;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rule-list {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px;
+}
+
+.rule-btn {
+  text-align: start;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.rule-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">VN 183-Day Tax &amp; TRC</strong>
+          <span class="region-badge" data-text="regionBadge">VN Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Vietnam 183-day residency</span>
+        <span id="statusPill" class="status-pill" data-status="nonresident">Non-resident (&lt;183d)</span>
+      </div>
+
+      <div class="hero-metric">
+        <output id="daysValue" dir="ltr">0 / 183 days</output>
+        <span id="daysDelta" class="sub-metric"></span>
+      </div>
+
+      <div class="progress-wrap" aria-hidden="true">
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+          <div class="progress-marker" title="183d"></div>
+        </div>
+        <div class="progress-scale num" dir="ltr">
+          <span>0d</span>
+          <span class="mark-label">183d</span>
+          <span>365d</span>
+        </div>
+      </div>
+
+      <div class="hero-controls">
+        <div class="mode-row" role="group" aria-label="Evaluation window">
+          <button type="button" class="mode-btn" data-window="calendar" data-text="windowCalendar">Calendar Year</button>
+          <button type="button" class="mode-btn" data-window="rolling12" data-text="windowRolling">Rolling 12 Months</button>
+        </div>
+        <div class="ref-row">
+          <label for="refDate" class="label" data-text="refDateLabel">Reference date</label>
+          <input id="refDate" type="date">
+          <span id="windowRange" class="muted num" dir="ltr"></span>
+        </div>
+      </div>
+
+      <label class="lease-toggle">
+        <input id="hasLease" type="checkbox">
+        <span data-text="hasLeaseLabel">Hold TRC or ≥183d housing lease in Vietnam</span>
+      </label>
+    </section>
+
+    <section class="card stays-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="staysHeading">Vietnam Stays</h2>
+        <span id="tripTotalNote" class="muted num" dir="ltr"></span>
+      </div>
+
+      <div class="trip-form">
+        <div class="date-field">
+          <label for="tripStart" class="label" data-text="entryLabel">Entry</label>
+          <input id="tripStart" type="date">
+        </div>
+        <div class="date-field">
+          <label for="tripEnd" class="label" data-text="exitLabel">Exit</label>
+          <input id="tripEnd" type="date">
+        </div>
+        <button id="addTrip" type="button" class="btn-primary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-text="addTrip">Add stay</span>
+        </button>
+      </div>
+
+      <ul id="tripList" class="trip-list"></ul>
+    </section>
+
+    <section class="card tax-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="taxHeading">Resident (5–35%) vs Non-Resident (Flat 20%)</h2>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="grossM" class="label" data-text="grossLabel">Monthly gross (M VND)</label>
+          <div class="stepper">
+            <button id="grossDown" type="button" aria-label="-5">−5</button>
+            <input id="grossM" type="number" inputmode="numeric" min="5" max="300" step="1" value="60">
+            <button id="grossUp" type="button" aria-label="+5">+5</button>
+          </div>
+          <input id="grossRange" type="range" min="10" max="250" step="1" value="60" aria-label="Monthly gross slider">
+        </div>
+
+        <div class="field">
+          <label for="dependents" class="label" data-text="dependentsLabel">Dependents</label>
+          <div class="stepper">
+            <button id="depDown" type="button" aria-label="-1">−1</button>
+            <input id="dependents" type="number" inputmode="numeric" min="0" max="8" step="1" value="0">
+            <button id="depUp" type="button" aria-label="+1">+1</button>
+          </div>
+          <small id="crossoverText" class="muted num"></small>
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <div class="compare-col" id="resCol">
+          <h3 class="col-title" data-text="resColTitle">Tax Resident (Progressive 5–35%)</h3>
+          <div class="kv-row"><span data-text="pitMonthLabel">Est. monthly PIT</span><strong id="resTax" class="num" dir="ltr">0</strong></div>
+          <div class="kv-row"><span data-text="effRateLabel">Effective rate</span><strong id="resRate" class="num" dir="ltr">0.0%</strong></div>
+          <div class="kv-row"><span data-text="netMonthLabel">Est. net / mo</span><strong id="resNet" class="num accent-text" dir="ltr">0</strong></div>
+        </div>
+        <div class="compare-col" id="nonResCol">
+          <h3 class="col-title" data-text="nonResColTitle">Non-Resident (Flat 20%)</h3>
+          <div class="kv-row"><span data-text="pitMonthLabel">Est. monthly PIT</span><strong id="nonResTax" class="num" dir="ltr">0</strong></div>
+          <div class="kv-row"><span data-text="effRateLabel">Effective rate</span><strong id="nonResRate" class="num" dir="ltr">20.0%</strong></div>
+          <div class="kv-row"><span data-text="netMonthLabel">Est. net / mo</span><strong id="nonResNet" class="num" dir="ltr">0</strong></div>
+        </div>
+      </div>
+
+      <p id="taxDiffCallout" class="diff-callout"></p>
+
+      <div class="svg-wrap">
+        <svg id="taxSvg" viewBox="0 0 640 200" role="img" aria-label="Effective PIT rate comparison"></svg>
+      </div>
+      <div class="chart-caption muted" data-text="chartLabel">Effective PIT % (20M–200M VND/mo)</div>
+    </section>
+
+    <section class="card permit-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="permitsHeading">Work Permit &amp; TRC Countdown</h2>
+      </div>
+
+      <div class="permit-grid">
+        <div class="permit-box">
+          <div class="permit-head">
+            <label for="wpExpiry" class="label" data-text="wpLabel">Work Permit expiry</label>
+            <span id="wpPill" class="status-pill" data-status="ok">On track</span>
+          </div>
+          <input id="wpExpiry" type="date">
+          <div class="permit-meta">
+            <strong id="wpCountdown" class="num"></strong>
+            <small id="wpWindowText" class="muted num"></small>
+          </div>
+        </div>
+
+        <div class="permit-box">
+          <div class="permit-head">
+            <label for="trcExpiry" class="label" data-text="trcLabel">TRC expiry</label>
+            <span id="trcPill" class="status-pill" data-status="ok">Valid</span>
+          </div>
+          <input id="trcExpiry" type="date">
+          <div class="permit-meta">
+            <strong id="trcCountdown" class="num"></strong>
+            <small id="trcPrepText" class="muted num"></small>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="taxRuleHeading">PIT &amp; Day-Count Basis</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-tax-rule="law2026" data-text="taxRule2026">2026 Law 109/2025</button>
+        <button type="button" class="rule-btn" data-tax-rule="classic2025" data-text="taxRuleClassic">2025 Classic</button>
+      </div>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-day-rule="circular111" data-text="dayRuleCircular">Circular 111: Arrival + Departure = 1d</button>
+        <button type="button" class="rule-btn" data-day-rule="inclusive" data-text="dayRuleInclusive">Inclusive calendar days</button>
+      </div>
+      <p data-text="taxRuleNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=vn-trc-183day&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Vietnam-specific app: UI supports native Vietnamese (vi) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "VN 183-Day Tax & TRC",
+    "regionBadge": "VN Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Rules",
+    "close": "Close",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "heroLabel": "Vietnam 183-day residency",
+    "daysUnit": "days",
+    "daysToGo": "{n} days left before reaching 183 days",
+    "daysOver": "Tax resident (+{n} days over 183)",
+    "leaseOverride": "Tax resident via TRC / ≥183d housing lease (unless DTA proven)",
+    "statusNonresident": "Non-resident (<183d)",
+    "statusNear": "Approaching 183d",
+    "statusResident": "Tax Resident (≥183d)",
+    "statusLeaseResident": "Resident (TRC / Lease)",
+    "windowLabel": "Evaluation window",
+    "windowCalendar": "Calendar Year",
+    "windowRolling": "Rolling 12 Months",
+    "refDateLabel": "Reference date",
+    "hasLeaseLabel": "Hold TRC or ≥183d housing lease in Vietnam",
+    "staysHeading": "Vietnam Stays",
+    "entryLabel": "Entry",
+    "exitLabel": "Exit",
+    "addTrip": "Add stay",
+    "removeTrip": "Remove stay",
+    "noTrips": "No stays added yet. Add entry and exit dates above.",
+    "tripInvalid": "Please enter valid entry and exit dates.",
+    "tripDaysBadge": "{d}d",
+    "taxHeading": "Resident (5–35%) vs Non-Resident (Flat 20%)",
+    "grossLabel": "Monthly gross (M VND)",
+    "dependentsLabel": "Dependents",
+    "resColTitle": "Tax Resident (Progressive 5–35%)",
+    "nonResColTitle": "Non-Resident (Flat 20%)",
+    "pitMonthLabel": "Est. monthly PIT",
+    "effRateLabel": "Effective rate",
+    "netMonthLabel": "Est. net / mo",
+    "diffResSaves": "Resident status saves {amt}/mo vs flat 20%",
+    "diffNonResSaves": "Flat 20% saves {amt}/mo vs progressive resident",
+    "diffEqual": "Both regimes result in identical PIT",
+    "crossoverNote": "20% break-even: ~{m}M VND/mo",
+    "crossoverNone": "Resident stays lower across 20M–300M VND/mo",
+    "chartLabel": "Effective PIT % (20M–200M VND/mo)",
+    "permitsHeading": "Work Permit & TRC Countdown",
+    "wpLabel": "Work Permit expiry",
+    "trcLabel": "TRC expiry",
+    "wpWindowLabel": "Decree 219 renewal window (45–10d before expiry)",
+    "trcPrepLabel": "Target prep date (~30d before expiry)",
+    "daysLeft": "{n} days left",
+    "daysExpired": "Expired {n}d ago",
+    "daysToday": "Expires today",
+    "wpOk": "On track",
+    "wpPrep": "Prep soon",
+    "wpWindow": "Renewal window",
+    "wpUrgent": "<10d · Past window",
+    "wpExpired": "Expired · Re-apply",
+    "trcOk": "Valid",
+    "trcPrep": "Prep soon",
+    "trcWindow": "Renew soon",
+    "trcUrgent": "Urgent",
+    "trcExpired": "Expired",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (Vietnam 2025–2026 PIT & Decree 219/2025). Not official tax, immigration, or legal advice.",
+    "taxRuleHeading": "PIT & Day-Count Basis",
+    "taxRule2026": "2026 Law 109/2025 (15.5M ded., 5–35% 5-bracket)",
+    "taxRuleClassic": "2025 Classic (11.0M ded., 5–35% 7-bracket)",
+    "dayRuleCircular": "Circular 111: Arrival + Departure = 1 day",
+    "dayRuleInclusive": "Inclusive calendar days (both ends)",
+    "taxRuleNote": "Law No. 109/2025/QH15 & Res. 110/2025/UBTVQH15 raised 2026 personal deduction to 15.5M VND/mo (6.2M/dependent) and streamlined brackets to 5 tiers (5/10/20/30/35%). Compulsory SI/HI (if applicable) further reduces assessable income.",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Designed strictly for Vietnam (VN) PIT 183-day residency and Work Permit / TRC rules (Circular 111/2013/TT-BTC, Law 109/2025/QH15, Decree 219/2025/ND-CP — 45–10d WP renewal window; legacy Decree 152/70 was 45–5d). Local estimation only; confirm with Vietnam tax authorities or licensed counsel.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "VN 183-Day Tax & TRC ({window})\nWindow: {winStart} → {winEnd} | Physical days: {days}/183 ({status})\nIncome: {gross}M VND/mo ({deps} dep.) | Resident PIT: {resTax} ({resRate}%) vs Non-res 20%: {nonResTax}\nWP expiry: {wpDate} ({wpLeft}) | TRC expiry: {trcDate} ({trcLeft})"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Thuế 183 ngày & TRC (VN)",
+    "regionBadge": "Chỉ áp dụng VN",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn & Quy định",
+    "close": "Đóng",
+    "share": "Chia sẻ",
+    "shareCopied": "Đã sao chép liên kết.",
+    "shareFailed": "Không thể chia sẻ hoặc sao chép liên kết.",
+    "heroLabel": "Số ngày cư trú thuế 183 ngày",
+    "daysUnit": "ngày",
+    "daysToGo": "Còn {n} ngày nữa đạt ngưỡng 183 ngày",
+    "daysOver": "Cá nhân cư trú (+{n} ngày vượt ngưỡng 183)",
+    "leaseOverride": "Cư trú theo TRC / hợp đồng thuê nhà ≥183 ngày (trừ khi có chứng nhận Hiệp định)",
+    "statusNonresident": "Không cư trú (<183 ngày)",
+    "statusNear": "Sắp đạt 183 ngày",
+    "statusResident": "Cá nhân cư trú (≥183 ngày)",
+    "statusLeaseResident": "Cư trú (TRC / Thuê nhà)",
+    "windowLabel": "Kỳ tính ngày",
+    "windowCalendar": "Năm dương lịch",
+    "windowRolling": "12 tháng liên tục",
+    "refDateLabel": "Ngày đối chiếu",
+    "hasLeaseLabel": "Có TRC hoặc hợp đồng thuê nhà ≥183 ngày tại VN",
+    "staysHeading": "Lịch sử lưu trú tại Việt Nam",
+    "entryLabel": "Nhập cảnh",
+    "exitLabel": "Xuất cảnh",
+    "addTrip": "Thêm đợt lưu trú",
+    "removeTrip": "Xóa đợt lưu trú",
+    "noTrips": "Chưa có đợt lưu trú nào. Hãy thêm ngày nhập/xuất cảnh ở trên.",
+    "tripInvalid": "Vui lòng nhập ngày nhập cảnh và xuất cảnh hợp lệ.",
+    "tripDaysBadge": "{d} ngày",
+    "taxHeading": "Thuế TNCN: Cư trú (5–35%) vs Không cư trú (20%)",
+    "grossLabel": "Thu nhập gộp/tháng (triệu VND)",
+    "dependentsLabel": "Người phụ thuộc",
+    "resColTitle": "Cá nhân cư trú (Lũy tiến 5–35%)",
+    "nonResColTitle": "Không cư trú (Toàn phần 20%)",
+    "pitMonthLabel": "Thuế TNCN ước tính/tháng",
+    "effRateLabel": "Thuế suất hiệu dụng",
+    "netMonthLabel": "Thực nhận ước tính/tháng",
+    "diffResSaves": "Diện cư trú tiết kiệm {amt}/tháng so với mức 20%",
+    "diffNonResSaves": "Mức 20% tiết kiệm {amt}/tháng so với biểu lũy tiến",
+    "diffEqual": "Hai cách tính cho số thuế bằng nhau",
+    "crossoverNote": "Ngưỡng ngang bằng 20%: ~{m} triệu VND/tháng",
+    "crossoverNone": "Diện cư trú luôn thấp hơn trong khoảng 20–300 triệu/tháng",
+    "chartLabel": "Thuế suất hiệu dụng % (20–200 triệu VND/tháng)",
+    "permitsHeading": "Đếm ngược Giấy phép lao động & TRC",
+    "wpLabel": "Hạn Giấy phép lao động (WP)",
+    "trcLabel": "Hạn Thẻ tạm trú (TRC)",
+    "wpWindowLabel": "Khung gia hạn Nghị định 219 (trước hạn 45–10 ngày)",
+    "trcPrepLabel": "Mốc chuẩn bị hồ sơ (~30 ngày trước hạn)",
+    "daysLeft": "Còn {n} ngày",
+    "daysExpired": "Đã quá hạn {n} ngày",
+    "daysToday": "Hết hạn hôm nay",
+    "wpOk": "Còn hạn",
+    "wpPrep": "Sắp đến kỳ",
+    "wpWindow": "Đang trong khung gia hạn",
+    "wpUrgent": "<10 ngày · Quá khung gia hạn",
+    "wpExpired": "Hết hạn · Làm mới",
+    "trcOk": "Còn hạn",
+    "trcPrep": "Sắp đến kỳ",
+    "trcWindow": "Cần gia hạn sớm",
+    "trcUrgent": "Khẩn cấp",
+    "trcExpired": "Hết hạn",
+    "copySummary": "Sao chép tóm tắt",
+    "reset": "Đặt lại",
+    "copied": "Đã sao chép bản tóm tắt.",
+    "copyFallback": "Không sao chép tự động được. Vui lòng chọn chữ trên màn hình.",
+    "resetDone": "Đã đặt lại dữ liệu mẫu.",
+    "undo": "Hoàn tác",
+    "disclaimerShort": "Chỉ mang tính ước tính trên máy (Thuế TNCN 2025–2026 & NĐ 219/2025 tại VN). Không thay thế tư vấn thuế hoặc pháp lý chính thức.",
+    "taxRuleHeading": "Cơ sở tính thuế & đếm ngày",
+    "taxRule2026": "Luật 109/2025 (Giảm trừ 15,5tr · Biểu 5 bậc 5–35%)",
+    "taxRuleClassic": "Mức cũ 2025 (Giảm trừ 11,0tr · Biểu 7 bậc 5–35%)",
+    "dayRuleCircular": "Thông tư 111: Ngày đến + Ngày đi = 1 ngày",
+    "dayRuleInclusive": "Đếm đủ cả hai ngày đầu và cuối",
+    "taxRuleNote": "Luật số 109/2025/QH15 & NQ 110/2025/UBTVQH15 nâng giảm trừ bản thân từ 2026 lên 15,5 triệu/tháng (6,2 triệu/người phụ thuộc) và rút gọn còn 5 bậc (5/10/20/30/35%). BHXH/BHYT bắt buộc (nếu có) sẽ được trừ thêm trước khi tính thuế.",
+    "regionHeading": "Phạm vi áp dụng & Miễn trừ trách nhiệm",
+    "regionNotice": "Công cụ chỉ thiết kế cho quy định Việt Nam (VN): Thông tư 111/2013/TT-BTC (183 ngày), Luật Thuế TNCN 109/2025/QH15 và Nghị định 219/2025/NĐ-CP (gia hạn WP trước 45–10 ngày; NĐ 152/70 trước đây là 45–5 ngày). Chỉ dùng tham khảo nội bộ; cần đối chiếu với cơ quan thuế hoặc luật sư.",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "moreAppsAria": "Ứng dụng khác của TaiOne (mở trong thẻ mới)",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "summaryTemplate": "Thuế 183 ngày & TRC VN ({window})\nKỳ tính: {winStart} → {winEnd} | Số ngày: {days}/183 ({status})\nThu nhập: {gross} triệu/tháng ({deps} NPT) | Cư trú: {resTax} ({resRate}%) vs Không cư trú 20%: {nonResTax}\nHạn WP: {wpDate} ({wpLeft}) | Hạn TRC: {trcDate} ({trcLeft})"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Vietnam 183-day tax residency, PIT (2026 Law 109/2025/QH15 & 2025 Classic),
+// and Work Permit / TRC expiry engine (Decree 219/2025/ND-CP).
+const RESIDENCY_THRESHOLD = 183;
+const WP_WINDOW_START_DAYS = 45;
+const WP_WINDOW_END_DAYS = 10;
+const TAX_CHART_MIN_M = 20;
+const TAX_CHART_MAX_M = 200;
+const TAX_CHART_STEP_M = 5;
+
+const LAW2026_BRACKETS = [
+  { cap: 10_000_000, rate: 0.05 },
+  { cap: 30_000_000, rate: 0.10 },
+  { cap: 60_000_000, rate: 0.20 },
+  { cap: 100_000_000, rate: 0.30 },
+  { cap: Infinity, rate: 0.35 }
+];
+
+const CLASSIC2025_BRACKETS = [
+  { cap: 5_000_000, rate: 0.05 },
+  { cap: 10_000_000, rate: 0.10 },
+  { cap: 18_000_000, rate: 0.15 },
+  { cap: 32_000_000, rate: 0.20 },
+  { cap: 52_000_000, rate: 0.25 },
+  { cap: 80_000_000, rate: 0.30 },
+  { cap: Infinity, rate: 0.35 }
+];
+
+function parseIsoDate(str) {
+  if (typeof str !== 'string') return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str.trim());
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (y < 1970 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  const ms = Date.UTC(y, mo - 1, d);
+  const dt = new Date(ms);
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return Math.floor(ms / 86_400_000);
+}
+
+function formatDayIndex(dayIdx) {
+  const dt = new Date(dayIdx * 86_400_000);
+  const y = String(dt.getUTCFullYear()).padStart(4, '0');
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function addDaysIso(iso, delta) {
+  const day = parseIsoDate(iso);
+  if (day === null) return iso;
+  return formatDayIndex(day + Math.trunc(delta));
+}
+
+function clampNumber(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function makeDefaultState(refIso = '2026-07-15') {
+  const validRef = parseIsoDate(refIso) !== null ? refIso : '2026-07-15';
+  return {
+    schemaVersion: 1,
+    refDate: validRef,
+    windowMode: 'calendar',
+    dayRule: 'circular111',
+    hasLease183: false,
+    trips: [
+      { id: 't1', start: addDaysIso(validRef, -160), end: addDaysIso(validRef, -75) },
+      { id: 't2', start: addDaysIso(validRef, -60), end: validRef }
+    ],
+    monthlyGrossM: 60,
+    dependents: 0,
+    taxRule: 'law2026',
+    wpExpiry: addDaysIso(validRef, 32),
+    trcExpiry: addDaysIso(validRef, 40)
+  };
+}
+
+function normalizeTrips(rawTrips, fallbackTrips) {
+  if (!Array.isArray(rawTrips)) return fallbackTrips.map(t => ({ ...t }));
+  const clean = [];
+  for (let i = 0; i < rawTrips.length && clean.length < 40; i++) {
+    const item = rawTrips[i];
+    if (!item || typeof item !== 'object') continue;
+    const d1 = parseIsoDate(item.start);
+    const d2 = parseIsoDate(item.end);
+    if (d1 === null || d2 === null) continue;
+    const startDay = Math.min(d1, d2);
+    const endDay = Math.max(d1, d2);
+    const id = typeof item.id === 'string' && item.id.trim() ? item.id.trim().slice(0, 24) : `t${i + 1}`;
+    clean.push({
+      id,
+      start: formatDayIndex(startDay),
+      end: formatDayIndex(endDay)
+    });
+  }
+  return clean;
+}
+
+function normalizeState(input = {}, fallbackRefIso = '2026-07-15') {
+  const base = makeDefaultState(fallbackRefIso);
+  const raw = input && typeof input === 'object' ? input : {};
+  const refDate = parseIsoDate(raw.refDate) !== null ? raw.refDate : base.refDate;
+  const windowMode = raw.windowMode === 'rolling12' ? 'rolling12' : 'calendar';
+  const dayRule = raw.dayRule === 'inclusive' ? 'inclusive' : 'circular111';
+  const hasLease183 = Boolean(raw.hasLease183);
+  const trips = normalizeTrips(raw.trips, base.trips);
+  const monthlyGrossM = Math.round(clampNumber(raw.monthlyGrossM, 5, 300, base.monthlyGrossM));
+  const dependents = Math.round(clampNumber(raw.dependents, 0, 8, base.dependents));
+  const taxRule = raw.taxRule === 'classic2025' ? 'classic2025' : 'law2026';
+  const wpExpiry = parseIsoDate(raw.wpExpiry) !== null ? raw.wpExpiry : base.wpExpiry;
+  const trcExpiry = parseIsoDate(raw.trcExpiry) !== null ? raw.trcExpiry : base.trcExpiry;
+  return {
+    schemaVersion: 1,
+    refDate,
+    windowMode,
+    dayRule,
+    hasLease183,
+    trips,
+    monthlyGrossM,
+    dependents,
+    taxRule,
+    wpExpiry,
+    trcExpiry
+  };
+}
+
+function mergeStayIntervals(trips) {
+  const intervals = [];
+  for (const trip of trips || []) {
+    const s = parseIsoDate(trip?.start);
+    const e = parseIsoDate(trip?.end);
+    if (s === null || e === null) continue;
+    intervals.push({ startDay: Math.min(s, e), endDay: Math.max(s, e) });
+  }
+  intervals.sort((a, b) => a.startDay - b.startDay || a.endDay - b.endDay);
+  const merged = [];
+  for (const cur of intervals) {
+    const last = merged[merged.length - 1];
+    if (last && cur.startDay <= last.endDay) {
+      last.endDay = Math.max(last.endDay, cur.endDay);
+    } else {
+      merged.push({ ...cur });
+    }
+  }
+  return merged;
+}
+
+function countTripDays(startIso, endIso, dayRule = 'circular111', refIso = null) {
+  const s = parseIsoDate(startIso);
+  const e = parseIsoDate(endIso);
+  if (s === null || e === null) return 0;
+  const startDay = Math.min(s, e);
+  const endDay = Math.max(s, e);
+  const inclusive = endDay - startDay + 1;
+  if (dayRule !== 'circular111' || inclusive <= 1) return inclusive;
+  const refDay = refIso ? parseIsoDate(refIso) : null;
+  if (refDay !== null && endDay >= refDay) return inclusive;
+  return inclusive - 1;
+}
+
+function getWindowBounds(refDateIso, windowMode) {
+  const refDay = parseIsoDate(refDateIso) ?? parseIsoDate('2026-07-15');
+  const dt = new Date(refDay * 86_400_000);
+  const y = dt.getUTCFullYear();
+  if (windowMode === 'rolling12') {
+    const m = dt.getUTCMonth();
+    const d = dt.getUTCDate();
+    const prevYearSameDay = Math.floor(Date.UTC(y - 1, m, d) / 86_400_000);
+    const startDay = prevYearSameDay + 1;
+    return { startDay, endDay: refDay, startIso: formatDayIndex(startDay), endIso: formatDayIndex(refDay) };
+  }
+  const startDay = Math.floor(Date.UTC(y, 0, 1) / 86_400_000);
+  const endDay = Math.floor(Date.UTC(y, 11, 31) / 86_400_000);
+  return { startDay, endDay, startIso: formatDayIndex(startDay), endIso: formatDayIndex(endDay) };
+}
+
+function evaluateResidency(state) {
+  const cfg = normalizeState(state);
+  const refDay = parseIsoDate(cfg.refDate);
+  const window = getWindowBounds(cfg.refDate, cfg.windowMode);
+  const merged = mergeStayIntervals(cfg.trips);
+
+  let physicalDays = 0;
+  for (const iv of merged) {
+    const cs = Math.max(iv.startDay, window.startDay);
+    const ce = Math.min(iv.endDay, window.endDay);
+    if (cs > ce) continue;
+    let days = ce - cs + 1;
+    // Under Circular 111, completed entry + exit within the evaluated window counts as 1 combined day.
+    if (cfg.dayRule === 'circular111' && iv.startDay === cs && iv.endDay === ce && iv.endDay < refDay && ce > cs) {
+      days -= 1;
+    }
+    physicalDays += days;
+  }
+
+  const daysTo183 = Math.max(0, RESIDENCY_THRESHOLD - physicalDays);
+  const over183 = Math.max(0, physicalDays - RESIDENCY_THRESHOLD);
+  const isTaxResident = physicalDays >= RESIDENCY_THRESHOLD || cfg.hasLease183;
+
+  let status = 'nonresident';
+  if (physicalDays >= RESIDENCY_THRESHOLD) status = 'resident';
+  else if (cfg.hasLease183) status = 'lease_resident';
+  else if (physicalDays >= 150) status = 'near';
+
+  return {
+    windowStart: window.startIso,
+    windowEnd: window.endIso,
+    physicalDays,
+    threshold: RESIDENCY_THRESHOLD,
+    daysTo183,
+    over183,
+    isTaxResident,
+    status,
+    mergedCount: merged.length
+  };
+}
+
+function computeProgressiveTax(monthlyGrossVnd, dependents = 0, taxRule = 'law2026') {
+  const gross = Math.max(0, Math.round(Number(monthlyGrossVnd) || 0));
+  const deps = Math.max(0, Math.round(Number(dependents) || 0));
+  const isClassic = taxRule === 'classic2025';
+  const personalDed = isClassic ? 11_000_000 : 15_500_000;
+  const depDed = isClassic ? 4_400_000 : 6_200_000;
+  const brackets = isClassic ? CLASSIC2025_BRACKETS : LAW2026_BRACKETS;
+
+  const totalDeduction = personalDed + deps * depDed;
+  const assessable = Math.max(0, gross - totalDeduction);
+
+  let remaining = assessable;
+  let prevCap = 0;
+  let tax = 0;
+  let marginalRate = 0;
+
+  for (const b of brackets) {
+    if (remaining <= 0) break;
+    const span = b.cap === Infinity ? remaining : Math.min(remaining, b.cap - prevCap);
+    tax += span * b.rate;
+    marginalRate = b.rate;
+    remaining -= span;
+    prevCap = b.cap;
+  }
+
+  tax = Math.round(tax);
+  const net = Math.max(0, gross - tax);
+  const effectiveRate = gross > 0 ? (tax / gross) * 100 : 0;
+
+  return {
+    gross,
+    personalDed,
+    depDed: deps * depDed,
+    assessable,
+    tax,
+    net,
+    effectiveRate,
+    marginalRate: assessable > 0 ? marginalRate * 100 : 0
+  };
+}
+
+function evaluatePitComparison(state) {
+  const cfg = normalizeState(state);
+  const grossVnd = cfg.monthlyGrossM * 1_000_000;
+  const resident = computeProgressiveTax(grossVnd, cfg.dependents, cfg.taxRule);
+  const nonResTax = Math.round(grossVnd * 0.20);
+  const nonResident = {
+    gross: grossVnd,
+    tax: nonResTax,
+    net: Math.max(0, grossVnd - nonResTax),
+    effectiveRate: grossVnd > 0 ? 20 : 0
+  };
+  const monthlyDiff = nonResident.tax - resident.tax; // >0 means Resident pays less PIT
+
+  const curve = [];
+  for (let m = TAX_CHART_MIN_M; m <= TAX_CHART_MAX_M; m += TAX_CHART_STEP_M) {
+    const r = computeProgressiveTax(m * 1_000_000, cfg.dependents, cfg.taxRule);
+    curve.push({ grossM: m, resRate: r.effectiveRate, resTax: r.tax });
+  }
+
+  let crossoverM = null;
+  for (let m = TAX_CHART_MIN_M; m <= 300; m += 1) {
+    const g = m * 1_000_000;
+    const r = computeProgressiveTax(g, cfg.dependents, cfg.taxRule);
+    if (r.tax >= Math.round(g * 0.20)) {
+      crossoverM = m;
+      break;
+    }
+  }
+
+  return {
+    grossM: cfg.monthlyGrossM,
+    dependents: cfg.dependents,
+    taxRule: cfg.taxRule,
+    resident,
+    nonResident,
+    monthlyDiff,
+    crossoverM,
+    curve
+  };
+}
+
+function evaluatePermits(state) {
+  const cfg = normalizeState(state);
+  const refDay = parseIsoDate(cfg.refDate);
+  const wpDay = parseIsoDate(cfg.wpExpiry);
+  const trcDay = parseIsoDate(cfg.trcExpiry);
+
+  const wpDaysLeft = wpDay - refDay;
+  let wpStatus = 'ok';
+  if (wpDaysLeft < 0) wpStatus = 'expired';
+  else if (wpDaysLeft < WP_WINDOW_END_DAYS) wpStatus = 'urgent';
+  else if (wpDaysLeft <= WP_WINDOW_START_DAYS) wpStatus = 'window';
+  else if (wpDaysLeft <= 90) wpStatus = 'prep';
+
+  const trcDaysLeft = trcDay - refDay;
+  let trcStatus = 'ok';
+  if (trcDaysLeft < 0) trcStatus = 'expired';
+  else if (trcDaysLeft <= 15) trcStatus = 'urgent';
+  else if (trcDaysLeft <= 45) trcStatus = 'window';
+  else if (trcDaysLeft <= 90) trcStatus = 'prep';
+
+  return {
+    wp: {
+      expiry: cfg.wpExpiry,
+      daysLeft: wpDaysLeft,
+      status: wpStatus,
+      windowStart: formatDayIndex(wpDay - WP_WINDOW_START_DAYS),
+      windowEnd: formatDayIndex(wpDay - WP_WINDOW_END_DAYS)
+    },
+    trc: {
+      expiry: cfg.trcExpiry,
+      daysLeft: trcDaysLeft,
+      status: trcStatus,
+      prepDate: formatDayIndex(trcDay - 30)
+    }
+  };
+}
+
+function computeAll(state, fallbackRefIso = '2026-07-15') {
+  const cfg = normalizeState(state, fallbackRefIso);
+  return {
+    config: cfg,
+    residency: evaluateResidency(cfg),
+    pit: evaluatePitComparison(cfg),
+    permits: evaluatePermits(cfg)
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    RESIDENCY_THRESHOLD,
+    TAX_CHART_MIN_M,
+    TAX_CHART_MAX_M,
+    parseIsoDate,
+    formatDayIndex,
+    addDaysIso,
+    makeDefaultState,
+    normalizeState,
+    mergeStayIntervals,
+    countTripDays,
+    evaluateResidency,
+    computeProgressiveTax,
+    evaluatePitComparison,
+    evaluatePermits,
+    computeAll
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'vn-trc-183day.language';
+const stateKey = 'vn-trc-183day.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+function localTodayIso() {
+  const now = new Date();
+  const y = String(now.getFullYear()).padStart(4, '0');
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+const initialRef = localTodayIso();
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return makeDefaultState(initialRef);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return makeDefaultState(initialRef);
+    return normalizeState(parsed, initialRef);
+  } catch {
+    return makeDefaultState(initialRef);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatVndMillions(vnd) {
+  const m = vnd / 1_000_000;
+  return m.toFixed(1) + 'M ₫';
+}
+
+function formatVndExact(vnd) {
+  return Math.round(vnd).toLocaleString('en-US') + ' ₫';
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'vn-trc-183day', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(storageKey, choice);
+    else localStorage.removeItem(storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderTaxChart(pit) {
+  const svg = el('taxSvg');
+  if (!svg) return;
+  const W = 640;
+  const H = 200;
+  const pad = { top: 22, right: 20, bottom: 26, left: 46 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const minM = TAX_CHART_MIN_M;
+  const maxM = TAX_CHART_MAX_M;
+  const maxRate = 32;
+
+  const xOf = m => pad.left + ((Math.min(maxM, Math.max(minM, m)) - minM) / (maxM - minM)) * plotW;
+  const yOf = r => pad.top + (1 - Math.min(maxRate, Math.max(0, r)) / maxRate) * plotH;
+
+  const nodes = [];
+
+  for (const pct of [0, 10, 20, 30]) {
+    const y = yOf(pct);
+    nodes.push(svgEl('line', {
+      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
+      stroke: pct === 20 ? '#a63429' : '#e2e0d5',
+      'stroke-width': pct === 20 ? 1.5 : 1,
+      'stroke-dasharray': pct === 20 ? '5 4' : 'none'
+    }));
+    nodes.push(svgEl('text', {
+      x: pad.left - 8, y: y + 4,
+      'text-anchor': 'end',
+      fill: pct === 20 ? '#a63429' : '#5b665e',
+      'font-size': 11,
+      'font-weight': pct === 20 ? 700 : 400
+    }, pct + '%'));
+  }
+
+  for (const m of [20, 60, 100, 140, 180, 200]) {
+    nodes.push(svgEl('text', {
+      x: xOf(m), y: H - 6,
+      'text-anchor': 'middle', fill: '#5b665e', 'font-size': 11
+    }, m + 'M'));
+  }
+
+  if (pit.crossoverM && pit.crossoverM >= minM && pit.crossoverM <= maxM) {
+    const cx = xOf(pit.crossoverM);
+    nodes.push(svgEl('line', {
+      x1: cx, y1: pad.top, x2: cx, y2: H - pad.bottom,
+      stroke: '#c6c3b6', 'stroke-width': 1, 'stroke-dasharray': '3 3'
+    }));
+    nodes.push(svgEl('text', {
+      x: cx, y: 14, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 10.5
+    }, '~' + pit.crossoverM + 'M'));
+  }
+
+  const pts = pit.curve.map(p => `${xOf(p.grossM).toFixed(1)},${yOf(p.resRate).toFixed(1)}`).join(' ');
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#2f5746', 'stroke-width': 2.6,
+    'stroke-linejoin': 'round', points: pts
+  }));
+
+  const mx = xOf(pit.grossM);
+  const my = yOf(pit.resident.effectiveRate);
+  nodes.push(svgEl('circle', {
+    cx: mx, cy: my, r: 5.5,
+    fill: '#2f5746', stroke: '#fffef9', 'stroke-width': 2
+  }));
+
+  svg.replaceChildren(...nodes);
+}
+
+function formatDaysLeftLabel(daysLeft, t) {
+  if (daysLeft === 0) return t.daysToday;
+  if (daysLeft > 0) return t.daysLeft.replace('{n}', String(daysLeft));
+  return t.daysExpired.replace('{n}', String(Math.abs(daysLeft)));
+}
+
+function renderTrips(t) {
+  const list = el('tripList');
+  list.replaceChildren();
+  if (!state.trips.length) {
+    const empty = document.createElement('li');
+    empty.className = 'trip-empty';
+    empty.textContent = t.noTrips;
+    list.append(empty);
+    return;
+  }
+
+  for (const trip of state.trips) {
+    const li = document.createElement('li');
+    li.className = 'trip-item';
+
+    const info = document.createElement('div');
+    info.className = 'trip-info';
+
+    const range = document.createElement('span');
+    range.className = 'num';
+    range.dir = 'ltr';
+    range.textContent = `${trip.start} → ${trip.end}`;
+
+    const d = countTripDays(trip.start, trip.end, state.dayRule, state.refDate);
+    const badge = document.createElement('span');
+    badge.className = 'trip-badge num';
+    badge.textContent = t.tripDaysBadge.replace('{d}', String(d));
+
+    info.append(range, badge);
+
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'trip-remove';
+    rm.textContent = '×';
+    rm.setAttribute('aria-label', `${t.removeTrip} ${trip.start} ${trip.end}`);
+    rm.onclick = () => {
+      state = normalizeState({
+        ...state,
+        trips: state.trips.filter(item => item.id !== trip.id)
+      }, initialRef);
+      saveState();
+      render();
+    };
+
+    li.append(info, rm);
+    list.append(li);
+  }
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const out = computeAll(state, initialRef);
+  state = out.config;
+  const { residency, pit, permits } = out;
+
+  // Hero residency
+  const pill = el('statusPill');
+  const statusLabels = {
+    nonresident: t.statusNonresident,
+    near: t.statusNear,
+    resident: t.statusResident,
+    lease_resident: t.statusLeaseResident
+  };
+  pill.dataset.status = residency.status;
+  pill.textContent = statusLabels[residency.status];
+
+  el('daysValue').textContent = `${residency.physicalDays} / 183 ${t.daysUnit}`;
+  if (residency.physicalDays >= 183) {
+    el('daysDelta').textContent = t.daysOver.replace('{n}', String(residency.over183));
+  } else if (state.hasLease183) {
+    el('daysDelta').textContent = t.leaseOverride;
+  } else {
+    el('daysDelta').textContent = t.daysToGo.replace('{n}', String(residency.daysTo183));
+  }
+
+  const pct = Math.min(100, Math.max(0, (residency.physicalDays / 365) * 100));
+  el('progressFill').style.width = pct.toFixed(1) + '%';
+
+  for (const btn of document.querySelectorAll('[data-window]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.window === state.windowMode));
+  }
+  if (document.activeElement !== el('refDate')) el('refDate').value = state.refDate;
+  el('windowRange').textContent = `${residency.windowStart} → ${residency.windowEnd}`;
+  el('hasLease').checked = state.hasLease183;
+
+  // Trips
+  el('tripTotalNote').textContent = `${residency.physicalDays} ${t.daysUnit}`;
+  renderTrips(t);
+
+  // Tax comparison
+  if (document.activeElement !== el('grossM')) el('grossM').value = String(state.monthlyGrossM);
+  el('grossRange').value = String(Math.min(250, Math.max(10, state.monthlyGrossM)));
+  if (document.activeElement !== el('dependents')) el('dependents').value = String(state.dependents);
+
+  el('crossoverText').textContent = pit.crossoverM
+    ? t.crossoverNote.replace('{m}', String(pit.crossoverM))
+    : t.crossoverNone;
+
+  el('resCol').classList.toggle('is-active', residency.isTaxResident);
+  el('nonResCol').classList.toggle('is-active', !residency.isTaxResident);
+
+  el('resTax').textContent = formatVndMillions(pit.resident.tax);
+  el('resRate').textContent = pit.resident.effectiveRate.toFixed(1) + '%';
+  el('resNet').textContent = formatVndMillions(pit.resident.net);
+
+  el('nonResTax').textContent = formatVndMillions(pit.nonResident.tax);
+  el('nonResRate').textContent = pit.nonResident.effectiveRate.toFixed(1) + '%';
+  el('nonResNet').textContent = formatVndMillions(pit.nonResident.net);
+
+  if (pit.monthlyDiff > 0) {
+    el('taxDiffCallout').textContent = t.diffResSaves.replace('{amt}', formatVndExact(pit.monthlyDiff));
+  } else if (pit.monthlyDiff < 0) {
+    el('taxDiffCallout').textContent = t.diffNonResSaves.replace('{amt}', formatVndExact(-pit.monthlyDiff));
+  } else {
+    el('taxDiffCallout').textContent = t.diffEqual;
+  }
+
+  renderTaxChart(pit);
+
+  // Permits
+  if (document.activeElement !== el('wpExpiry')) el('wpExpiry').value = state.wpExpiry;
+  if (document.activeElement !== el('trcExpiry')) el('trcExpiry').value = state.trcExpiry;
+
+  const wpPill = el('wpPill');
+  const wpLabels = {
+    ok: t.wpOk,
+    prep: t.wpPrep,
+    window: t.wpWindow,
+    urgent: t.wpUrgent,
+    expired: t.wpExpired
+  };
+  wpPill.dataset.status = permits.wp.status;
+  wpPill.textContent = wpLabels[permits.wp.status];
+  el('wpCountdown').textContent = formatDaysLeftLabel(permits.wp.daysLeft, t);
+  el('wpWindowText').textContent = `${t.wpWindowLabel}: ${permits.wp.windowStart} → ${permits.wp.windowEnd}`;
+
+  const trcPill = el('trcPill');
+  const trcLabels = {
+    ok: t.trcOk,
+    prep: t.trcPrep,
+    window: t.trcWindow,
+    urgent: t.trcUrgent,
+    expired: t.trcExpired
+  };
+  trcPill.dataset.status = permits.trc.status;
+  trcPill.textContent = trcLabels[permits.trc.status];
+  el('trcCountdown').textContent = formatDaysLeftLabel(permits.trc.daysLeft, t);
+  el('trcPrepText').textContent = `${t.trcPrepLabel}: ${permits.trc.prepDate}`;
+
+  // Help rule switches
+  for (const btn of document.querySelectorAll('[data-tax-rule]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.taxRule === state.taxRule));
+  }
+  for (const btn of document.querySelectorAll('[data-day-rule]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.dayRule === state.dayRule));
+  }
+}
+
+// Event wiring
+for (const btn of document.querySelectorAll('[data-window]')) {
+  btn.onclick = () => {
+    state = normalizeState({ ...state, windowMode: btn.dataset.window }, initialRef);
+    saveState();
+    render();
+  };
+}
+
+el('refDate').onchange = () => {
+  if (parseIsoDate(el('refDate').value) !== null) {
+    state = normalizeState({ ...state, refDate: el('refDate').value }, initialRef);
+    saveState();
+    render();
+  }
+};
+
+el('hasLease').onchange = () => {
+  state = normalizeState({ ...state, hasLease183: el('hasLease').checked }, initialRef);
+  saveState();
+  render();
+};
+
+// Seed default trip add dates
+el('tripStart').value = addDaysIso(state.refDate, -14);
+el('tripEnd').value = state.refDate;
+
+el('addTrip').onclick = () => {
+  const s = el('tripStart').value;
+  const e = el('tripEnd').value;
+  if (parseIsoDate(s) === null || parseIsoDate(e) === null) {
+    showToast(messages[currentLang()].tripInvalid);
+    return;
+  }
+  const d1 = parseIsoDate(s);
+  const d2 = parseIsoDate(e);
+  const newTrip = {
+    id: 't' + Date.now().toString(36),
+    start: formatDayIndex(Math.min(d1, d2)),
+    end: formatDayIndex(Math.max(d1, d2))
+  };
+  state = normalizeState({ ...state, trips: [...state.trips, newTrip] }, initialRef);
+  saveState();
+  render();
+};
+
+function updateGross(next) {
+  state = normalizeState({ ...state, monthlyGrossM: next }, initialRef);
+  saveState();
+  render();
+}
+el('grossDown').onclick = () => updateGross(state.monthlyGrossM - 5);
+el('grossUp').onclick = () => updateGross(state.monthlyGrossM + 5);
+el('grossM').oninput = () => {
+  const v = Number(el('grossM').value);
+  if (Number.isFinite(v) && v >= 5) updateGross(v);
+};
+el('grossM').onblur = () => { el('grossM').value = String(state.monthlyGrossM); };
+el('grossRange').oninput = () => updateGross(Number(el('grossRange').value));
+
+function updateDeps(next) {
+  state = normalizeState({ ...state, dependents: next }, initialRef);
+  saveState();
+  render();
+}
+el('depDown').onclick = () => updateDeps(state.dependents - 1);
+el('depUp').onclick = () => updateDeps(state.dependents + 1);
+el('dependents').oninput = () => {
+  const v = Number(el('dependents').value);
+  if (Number.isFinite(v) && v >= 0) updateDeps(v);
+};
+el('dependents').onblur = () => { el('dependents').value = String(state.dependents); };
+
+el('wpExpiry').onchange = () => {
+  if (parseIsoDate(el('wpExpiry').value) !== null) {
+    state = normalizeState({ ...state, wpExpiry: el('wpExpiry').value }, initialRef);
+    saveState();
+    render();
+  }
+};
+
+el('trcExpiry').onchange = () => {
+  if (parseIsoDate(el('trcExpiry').value) !== null) {
+    state = normalizeState({ ...state, trcExpiry: el('trcExpiry').value }, initialRef);
+    saveState();
+    render();
+  }
+};
+
+for (const btn of document.querySelectorAll('[data-tax-rule]')) {
+  btn.onclick = () => {
+    state = normalizeState({ ...state, taxRule: btn.dataset.taxRule }, initialRef);
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-day-rule]')) {
+  btn.onclick = () => {
+    state = normalizeState({ ...state, dayRule: btn.dataset.dayRule }, initialRef);
+    saveState();
+    render();
+  };
+}
+
+el('copySummary').onclick = async () => {
+  const t = messages[currentLang()];
+  const out = computeAll(state, initialRef);
+  const statusMap = {
+    nonresident: t.statusNonresident,
+    near: t.statusNear,
+    resident: t.statusResident,
+    lease_resident: t.statusLeaseResident
+  };
+  const text = t.summaryTemplate
+    .replace('{window}', state.windowMode === 'rolling12' ? t.windowRolling : t.windowCalendar)
+    .replace('{winStart}', out.residency.windowStart)
+    .replace('{winEnd}', out.residency.windowEnd)
+    .replace('{days}', String(out.residency.physicalDays))
+    .replace('{status}', statusMap[out.residency.status])
+    .replace('{gross}', String(state.monthlyGrossM))
+    .replace('{deps}', String(state.dependents))
+    .replace('{resTax}', formatVndMillions(out.pit.resident.tax))
+    .replace('{resRate}', out.pit.resident.effectiveRate.toFixed(1))
+    .replace('{nonResTax}', formatVndMillions(out.pit.nonResident.tax))
+    .replace('{wpDate}', state.wpExpiry)
+    .replace('{wpLeft}', formatDaysLeftLabel(out.permits.wp.daysLeft, t))
+    .replace('{trcDate}', state.trcExpiry)
+    .replace('{trcLeft}', formatDaysLeftLabel(out.permits.trc.daysLeft, t));
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+    } else {
+      showToast(t.copyFallback);
+    }
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state, trips: state.trips.map(tr => ({ ...tr })) };
+  state = makeDefaultState(initialRef);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeState(lastUndoSnapshot, initialRef);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+</body>
+</html>

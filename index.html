@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="VN 183-Day Tax & TRC Check — offline Vietnam 183-day tax residency counter (progressive 5–35% vs flat 20%) and Work Permit / TRC expiry countdown.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="VN 183-Day Tax & TRC Check">
+  <meta property="og:description" content="Track Vietnam 183-day tax residency, compare resident progressive (5–35%) vs non-resident flat 20% PIT, and monitor Work Permit / TRC renewal windows offline.">
+  <title>VN 183-Day Tax &amp; TRC Check</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">VN 183-Day Tax &amp; TRC</strong>
+          <span class="region-badge" data-text="regionBadge">VN Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Vietnam 183-day residency</span>
+        <span id="statusPill" class="status-pill" data-status="nonresident">Non-resident (&lt;183d)</span>
+      </div>
+
+      <div class="hero-metric">
+        <output id="daysValue" dir="ltr">0 / 183 days</output>
+        <span id="daysDelta" class="sub-metric"></span>
+      </div>
+
+      <div class="progress-wrap" aria-hidden="true">
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+          <div class="progress-marker" title="183d"></div>
+        </div>
+        <div class="progress-scale num" dir="ltr">
+          <span>0d</span>
+          <span class="mark-label">183d</span>
+          <span>365d</span>
+        </div>
+      </div>
+
+      <div class="hero-controls">
+        <div class="mode-row" role="group" aria-label="Evaluation window">
+          <button type="button" class="mode-btn" data-window="calendar" data-text="windowCalendar">Calendar Year</button>
+          <button type="button" class="mode-btn" data-window="rolling12" data-text="windowRolling">Rolling 12 Months</button>
+        </div>
+        <div class="ref-row">
+          <label for="refDate" class="label" data-text="refDateLabel">Reference date</label>
+          <input id="refDate" type="date">
+          <span id="windowRange" class="muted num" dir="ltr"></span>
+        </div>
+      </div>
+
+      <label class="lease-toggle">
+        <input id="hasLease" type="checkbox">
+        <span data-text="hasLeaseLabel">Hold TRC or ≥183d housing lease in Vietnam</span>
+      </label>
+    </section>
+
+    <section class="card stays-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="staysHeading">Vietnam Stays</h2>
+        <span id="tripTotalNote" class="muted num" dir="ltr"></span>
+      </div>
+
+      <div class="trip-form">
+        <div class="date-field">
+          <label for="tripStart" class="label" data-text="entryLabel">Entry</label>
+          <input id="tripStart" type="date">
+        </div>
+        <div class="date-field">
+          <label for="tripEnd" class="label" data-text="exitLabel">Exit</label>
+          <input id="tripEnd" type="date">
+        </div>
+        <button id="addTrip" type="button" class="btn-primary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-text="addTrip">Add stay</span>
+        </button>
+      </div>
+
+      <ul id="tripList" class="trip-list"></ul>
+    </section>
+
+    <section class="card tax-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="taxHeading">Resident (5–35%) vs Non-Resident (Flat 20%)</h2>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="grossM" class="label" data-text="grossLabel">Monthly gross (M VND)</label>
+          <div class="stepper">
+            <button id="grossDown" type="button" aria-label="-5">−5</button>
+            <input id="grossM" type="number" inputmode="numeric" min="5" max="300" step="1" value="60">
+            <button id="grossUp" type="button" aria-label="+5">+5</button>
+          </div>
+          <input id="grossRange" type="range" min="10" max="250" step="1" value="60" aria-label="Monthly gross slider">
+        </div>
+
+        <div class="field">
+          <label for="dependents" class="label" data-text="dependentsLabel">Dependents</label>
+          <div class="stepper">
+            <button id="depDown" type="button" aria-label="-1">−1</button>
+            <input id="dependents" type="number" inputmode="numeric" min="0" max="8" step="1" value="0">
+            <button id="depUp" type="button" aria-label="+1">+1</button>
+          </div>
+          <small id="crossoverText" class="muted num"></small>
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <div class="compare-col" id="resCol">
+          <h3 class="col-title" data-text="resColTitle">Tax Resident (Progressive 5–35%)</h3>
+          <div class="kv-row"><span data-text="pitMonthLabel">Est. monthly PIT</span><strong id="resTax" class="num" dir="ltr">0</strong></div>
+          <div class="kv-row"><span data-text="effRateLabel">Effective rate</span><strong id="resRate" class="num" dir="ltr">0.0%</strong></div>
+          <div class="kv-row"><span data-text="netMonthLabel">Est. net / mo</span><strong id="resNet" class="num accent-text" dir="ltr">0</strong></div>
+        </div>
+        <div class="compare-col" id="nonResCol">
+          <h3 class="col-title" data-text="nonResColTitle">Non-Resident (Flat 20%)</h3>
+          <div class="kv-row"><span data-text="pitMonthLabel">Est. monthly PIT</span><strong id="nonResTax" class="num" dir="ltr">0</strong></div>
+          <div class="kv-row"><span data-text="effRateLabel">Effective rate</span><strong id="nonResRate" class="num" dir="ltr">20.0%</strong></div>
+          <div class="kv-row"><span data-text="netMonthLabel">Est. net / mo</span><strong id="nonResNet" class="num" dir="ltr">0</strong></div>
+        </div>
+      </div>
+
+      <p id="taxDiffCallout" class="diff-callout"></p>
+
+      <div class="svg-wrap">
+        <svg id="taxSvg" viewBox="0 0 640 200" role="img" aria-label="Effective PIT rate comparison"></svg>
+      </div>
+      <div class="chart-caption muted" data-text="chartLabel">Effective PIT % (20M–200M VND/mo)</div>
+    </section>
+
+    <section class="card permit-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="permitsHeading">Work Permit &amp; TRC Countdown</h2>
+      </div>
+
+      <div class="permit-grid">
+        <div class="permit-box">
+          <div class="permit-head">
+            <label for="wpExpiry" class="label" data-text="wpLabel">Work Permit expiry</label>
+            <span id="wpPill" class="status-pill" data-status="ok">On track</span>
+          </div>
+          <input id="wpExpiry" type="date">
+          <div class="permit-meta">
+            <strong id="wpCountdown" class="num"></strong>
+            <small id="wpWindowText" class="muted num"></small>
+          </div>
+        </div>
+
+        <div class="permit-box">
+          <div class="permit-head">
+            <label for="trcExpiry" class="label" data-text="trcLabel">TRC expiry</label>
+            <span id="trcPill" class="status-pill" data-status="ok">Valid</span>
+          </div>
+          <input id="trcExpiry" type="date">
+          <div class="permit-meta">
+            <strong id="trcCountdown" class="num"></strong>
+            <small id="trcPrepText" class="muted num"></small>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="taxRuleHeading">PIT &amp; Day-Count Basis</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-tax-rule="law2026" data-text="taxRule2026">2026 Law 109/2025</button>
+        <button type="button" class="rule-btn" data-tax-rule="classic2025" data-text="taxRuleClassic">2025 Classic</button>
+      </div>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-day-rule="circular111" data-text="dayRuleCircular">Circular 111: Arrival + Departure = 1d</button>
+        <button type="button" class="rule-btn" data-day-rule="inclusive" data-text="dayRuleInclusive">Inclusive calendar days</button>
+      </div>
+      <p data-text="taxRuleNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="vn-trc-183day.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=vn-trc-183day&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
