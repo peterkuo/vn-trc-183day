@@ -47,3 +47,5 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs vn-trc-183day
 - 本機試算未自動扣除強制性越南社保／健保（BHXH/BHYT），於「？」說明已明示實際課稅所得應先減除強制保險費。
 - 下一步：由「**GH 發布員**」依單線排隊節流（75 秒間隔）建立公開倉 `peterkuo/vn-trc-183day`、推送 `main`、啟用 Pages 與投遞 `directory-queue`（帶 `data-region="VN"` 與 `Beta` 標記）。
 - 未來轉正（移除 `Beta` 標記）前須補齊 5 角色黑盒假人驗貨（Persona QA）與實機 Safari / Chrome 安裝測試。
+
+- 2026-12-27 (v001): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
