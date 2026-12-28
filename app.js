@@ -54,7 +54,7 @@ function loadState() {
     if (!raw) return makeDefaultState(initialRef);
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return makeDefaultState(initialRef);
-    return normalizeState(parsed, initialRef);
+    return normalizeState({ ...parsed, dayRule: parsed.schemaVersion === 1 ? 'inclusive' : parsed.dayRule }, initialRef);
   } catch {
     return makeDefaultState(initialRef);
   }
@@ -62,7 +62,7 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 2 }));
   } catch {
     // Ignore storage quota or private mode restrictions cleanly.
   }
@@ -87,7 +87,22 @@ function formatVndExact(vnd) {
   return Math.round(vnd).toLocaleString('en-US') + ' ₫';
 }
 
+function updateLawNotice() {
+  const banner = el('lawWarning');
+  banner.hidden = !needsLawReview();
+  banner.textContent = currentLang() === 'en'
+    ? 'Review due. Check the latest official guidance before using these estimates.'
+    : 'Đã đến hạn rà soát. Hãy kiểm tra thông báo chính thức mới nhất trước khi dùng kết quả.';
+  for (const node of document.querySelectorAll('.law-source')) {
+    node.textContent = LAW_META.taxYear + ' · ' + LAW_META.authority;
+    node.title = LAW_META.officialUrl;
+  }
+}
+document.addEventListener('visibilitychange', updateLawNotice);
+window.addEventListener('pageshow', updateLawNotice);
+
 function translate() {
+  updateLawNotice();
   const code = currentLang();
   const t = messages[code];
   document.documentElement.lang = code;
@@ -248,6 +263,7 @@ function renderTaxChart(pit) {
 }
 
 function formatDaysLeftLabel(daysLeft, t) {
+  if (daysLeft === null) return '—';
   if (daysLeft === 0) return t.daysToday;
   if (daysLeft > 0) return t.daysLeft.replace('{n}', String(daysLeft));
   return t.daysExpired.replace('{n}', String(Math.abs(daysLeft)));
@@ -289,12 +305,14 @@ function renderTrips(t) {
     rm.textContent = '×';
     rm.setAttribute('aria-label', `${t.removeTrip} ${trip.start} ${trip.end}`);
     rm.onclick = () => {
+      lastUndoSnapshot = structuredClone(state);
       state = normalizeState({
         ...state,
         trips: state.trips.filter(item => item.id !== trip.id)
       }, initialRef);
       saveState();
       render();
+      showToast(currentLang() === 'vi' ? 'Đã xóa' : 'Stay removed', {durationMs: 4200, canUndo: true});
     };
 
     li.append(info, rm);
@@ -307,9 +325,15 @@ function render() {
   const t = messages[code];
   const out = computeAll(state, initialRef);
   state = out.config;
+  const missing = Boolean(state.missingReference);
+  document.querySelector('main').classList.toggle('missing-reference', missing);
+  el('copySummary').disabled = el('addTrip').disabled = missing;
+  el('missingDate').hidden = !missing;
   const { residency, pit, permits } = out;
 
   // Hero residency
+  el('alternateRule').hidden = state.dayRule !== 'circular111';
+  el('alternateRule').textContent = t.dayRuleCircular;
   const pill = el('statusPill');
   const statusLabels = {
     nonresident: t.statusNonresident,
@@ -329,14 +353,16 @@ function render() {
     el('daysDelta').textContent = t.daysToGo.replace('{n}', String(residency.daysTo183));
   }
 
-  const pct = Math.min(100, Math.max(0, (residency.physicalDays / 365) * 100));
+  const pct = Math.min(100, Math.max(0, (residency.physicalDays / residency.windowDays) * 100));
+  el('windowLength').textContent = residency.windowDays + 'd';
+  document.querySelector('.progress-marker').style.left = (18300 / residency.windowDays) + '%';
   el('progressFill').style.width = pct.toFixed(1) + '%';
 
   for (const btn of document.querySelectorAll('[data-window]')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.window === state.windowMode));
   }
-  if (document.activeElement !== el('refDate')) el('refDate').value = state.refDate;
-  el('windowRange').textContent = `${residency.windowStart} → ${residency.windowEnd}`;
+  if (document.activeElement !== el('refDate')) el('refDate').value = missing ? '' : state.refDate;
+  el('windowRange').textContent = `${residency.windowStart} → ${residency.windowEnd} · ${code === "vi" ? "Tính đến" : "Through"} ${residency.countedThrough}`;
   el('hasLease').checked = state.hasLease183;
 
   // Trips
@@ -345,7 +371,7 @@ function render() {
 
   // Tax comparison
   if (document.activeElement !== el('grossM')) el('grossM').value = String(state.monthlyGrossM);
-  el('grossRange').value = String(Math.min(250, Math.max(10, state.monthlyGrossM)));
+  el('grossRange').value = String(state.monthlyGrossM);
   if (document.activeElement !== el('dependents')) el('dependents').value = String(state.dependents);
 
   el('crossoverText').textContent = pit.crossoverM
@@ -377,6 +403,11 @@ function render() {
   if (document.activeElement !== el('wpExpiry')) el('wpExpiry').value = state.wpExpiry;
   if (document.activeElement !== el('trcExpiry')) el('trcExpiry').value = state.trcExpiry;
 
+  for (const prefix of ['wp','trc']) {
+    const missing = !state[prefix + 'Expiry'];
+    el(prefix + 'Pill').hidden = missing;
+    el(prefix + 'Countdown').closest('.permit-meta').hidden = missing;
+  }
   const wpPill = el('wpPill');
   const wpLabels = {
     ok: t.wpOk,
@@ -421,12 +452,12 @@ for (const btn of document.querySelectorAll('[data-window]')) {
   };
 }
 
-el('refDate').onchange = () => {
-  if (parseIsoDate(el('refDate').value) !== null) {
-    state = normalizeState({ ...state, refDate: el('refDate').value }, initialRef);
-    saveState();
-    render();
-  }
+el('refDate').oninput = () => {
+  const refDate = el('refDate').value;
+  state = normalizeState({ ...state, refDate, missingReference: parseIsoDate(refDate) === null }, initialRef);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
 };
 
 el('hasLease').onchange = () => {
@@ -443,15 +474,22 @@ el('addTrip').onclick = () => {
   const s = el('tripStart').value;
   const e = el('tripEnd').value;
   if (parseIsoDate(s) === null || parseIsoDate(e) === null) {
-    showToast(messages[currentLang()].tripInvalid);
+    el('tripError').hidden = false;
+    el('tripError').textContent = messages[currentLang()].tripInvalid;
     return;
   }
   const d1 = parseIsoDate(s);
   const d2 = parseIsoDate(e);
+  if (d2 < d1 || state.trips.length >= 40) {
+    el('tripError').textContent = d2 < d1 ? messages[currentLang()].tripInvalid : '40 / 40';
+    el('tripError').hidden = false;
+    return;
+  }
+  el('tripError').hidden = true;
   const newTrip = {
     id: 't' + Date.now().toString(36),
-    start: formatDayIndex(Math.min(d1, d2)),
-    end: formatDayIndex(Math.max(d1, d2))
+    start: s,
+    end: e
   };
   state = normalizeState({ ...state, trips: [...state.trips, newTrip] }, initialRef);
   saveState();
@@ -485,20 +523,16 @@ el('dependents').oninput = () => {
 };
 el('dependents').onblur = () => { el('dependents').value = String(state.dependents); };
 
-el('wpExpiry').onchange = () => {
-  if (parseIsoDate(el('wpExpiry').value) !== null) {
-    state = normalizeState({ ...state, wpExpiry: el('wpExpiry').value }, initialRef);
-    saveState();
-    render();
-  }
+el('wpExpiry').oninput = () => {
+  state = normalizeState({ ...state, wpExpiry: el('wpExpiry').value }, initialRef);
+  saveState();
+  render();
 };
 
-el('trcExpiry').onchange = () => {
-  if (parseIsoDate(el('trcExpiry').value) !== null) {
-    state = normalizeState({ ...state, trcExpiry: el('trcExpiry').value }, initialRef);
-    saveState();
-    render();
-  }
+el('trcExpiry').oninput = () => {
+  state = normalizeState({ ...state, trcExpiry: el('trcExpiry').value }, initialRef);
+  saveState();
+  render();
 };
 
 for (const btn of document.querySelectorAll('[data-tax-rule]')) {
@@ -518,6 +552,7 @@ for (const btn of document.querySelectorAll('[data-day-rule]')) {
 }
 
 el('copySummary').onclick = async () => {
+  if (state.missingReference) return;
   const t = messages[currentLang()];
   const out = computeAll(state, initialRef);
   const statusMap = {
@@ -530,6 +565,8 @@ el('copySummary').onclick = async () => {
     .replace('{window}', state.windowMode === 'rolling12' ? t.windowRolling : t.windowCalendar)
     .replace('{winStart}', out.residency.windowStart)
     .replace('{winEnd}', out.residency.windowEnd)
+    .replace('{cutoff}', out.residency.countedThrough)
+    .replace('{rule}', state.dayRule === 'circular111' ? t.dayRuleCircular : t.dayRuleInclusive)
     .replace('{days}', String(out.residency.physicalDays))
     .replace('{status}', statusMap[out.residency.status])
     .replace('{gross}', String(state.monthlyGrossM))
@@ -537,9 +574,9 @@ el('copySummary').onclick = async () => {
     .replace('{resTax}', formatVndMillions(out.pit.resident.tax))
     .replace('{resRate}', out.pit.resident.effectiveRate.toFixed(1))
     .replace('{nonResTax}', formatVndMillions(out.pit.nonResident.tax))
-    .replace('{wpDate}', state.wpExpiry)
+    .replace('{wpDate}', state.wpExpiry || '—')
     .replace('{wpLeft}', formatDaysLeftLabel(out.permits.wp.daysLeft, t))
-    .replace('{trcDate}', state.trcExpiry)
+    .replace('{trcDate}', state.trcExpiry || '—')
     .replace('{trcLeft}', formatDaysLeftLabel(out.permits.trc.daysLeft, t));
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {

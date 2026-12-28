@@ -4,11 +4,11 @@
 
 A 100% client-side, offline-capable calculator for foreign residents and workers in Vietnam (`VN` region only). Tracks physical stay days against Vietnam's **183-day tax residency rule**, compares **Tax Resident progressive PIT (5–35%)** vs **Non-Resident flat 20%**, and monitors **Work Permit & TRC expiry countdowns**.
 
-> **Disclaimer**: For local estimation reference only — not official tax, immigration, or legal advice. Models Vietnam Law No. 109/2025/QH15 & Resolution No. 110/2025/UBTVQH15 (2026 5-bracket PIT & 15.5M personal deduction), classic 2025 7-bracket baseline (11M deduction), Circular 111/2013/TT-BTC day counting, and Decree 219/2025/ND-CP (45–10 day Work Permit renewal window).
+> **Disclaimer**: For local estimation reference only — not official tax, immigration, or legal advice. Models Vietnam Law No. 109/2025/QH15 & Resolution No. 110/2025/UBTVQH15 (2026 5-bracket PIT & 15.5M personal deduction), classic 2025 7-bracket baseline (11M deduction), [Decree 253/2026, Article 4](https://chinhsachonline.chinhphu.vn/luong-nuoc-ngoai-chuyen-ve-tai-khoan-viet-nam-co-phai-nop-thue-92780.htm) day counting, and Decree 219/2025/ND-CP (45–10 day Work Permit renewal window).
 
 ## Features
 
-- **183-Day Residency Counter**: Add multiple entry/exit stays (automatically deduplicates overlapping intervals), switch between **Calendar Year** and **Rolling 12 Months**, and toggle **Circular 111** (arrival + departure = 1 day) or **Inclusive** counting in Help (`?`). Also supports the ≥183-day housing lease / TRC residency toggle.
+- **183-Day Residency Counter**: Add multiple entry/exit stays (automatically deduplicates overlapping intervals), switch between **Calendar Year** and **Rolling 12 Months**, and use inclusive days (same-day entry and departure count once) or the optional legacy comparison in Help (`?`). The rolling window is a planning aid. For the statutory 12-month test, align the period to first arrival. Check residence and treaty exceptions separately.
 - **Resident (5–35%) vs Non-Resident (Flat 20%) PIT Comparison**: Enter monthly gross VND and dependents to compare monthly tax, effective tax rate, and take-home pay, plus an inline SVG curve showing the 20% break-even point. Toggle between **2026 Law 109/2025** and **2025 Classic** inside Help (`?`).
 - **Work Permit & TRC Countdown**: Tracks remaining days until Work Permit and TRC expiry, with exact Decree 219/2025 renewal window dates (45–10 days before Work Permit expiry).
 - **100% Local & Offline**: All dates, stays, and inputs stay in browser `localStorage` on your device. Zero tracking of inputs, zero runtime CDN dependencies.

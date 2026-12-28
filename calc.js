@@ -1,5 +1,20 @@
 'use strict';
 
+// Annual review is a maintenance checkpoint, not a statutory sunset.
+const LAW_META = Object.freeze({
+  region: 'VN',
+  taxYear: 2026,
+  effectiveFrom: '2026-01-01',
+  reviewDue: '2026-12-31',
+  authority: "Quốc hội · 109/2025/QH15",
+  officialUrl: 'https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/12/192-vbhn-vpqh.signed.pdf'
+});
+
+function needsLawReview(now = new Date()) {
+  // Both jurisdictions use UTC+7, including at the year boundary.
+  return new Date(now.getTime() + 7 * 3600000).toISOString().slice(0, 10) > LAW_META.reviewDue;
+}
+
 // Vietnam 183-day tax residency, PIT (2026 Law 109/2025/QH15 & 2025 Classic),
 // and Work Permit / TRC expiry engine (Decree 219/2025/ND-CP).
 const RESIDENCY_THRESHOLD = 183;
@@ -67,17 +82,14 @@ function makeDefaultState(refIso = '2026-07-15') {
     schemaVersion: 1,
     refDate: validRef,
     windowMode: 'calendar',
-    dayRule: 'circular111',
+    dayRule: 'inclusive',
     hasLease183: false,
-    trips: [
-      { id: 't1', start: addDaysIso(validRef, -160), end: addDaysIso(validRef, -75) },
-      { id: 't2', start: addDaysIso(validRef, -60), end: validRef }
-    ],
+    trips: [],
     monthlyGrossM: 60,
     dependents: 0,
     taxRule: 'law2026',
-    wpExpiry: addDaysIso(validRef, 32),
-    trcExpiry: addDaysIso(validRef, 40)
+    wpExpiry: '',
+    trcExpiry: ''
   };
 }
 
@@ -89,7 +101,7 @@ function normalizeTrips(rawTrips, fallbackTrips) {
     if (!item || typeof item !== 'object') continue;
     const d1 = parseIsoDate(item.start);
     const d2 = parseIsoDate(item.end);
-    if (d1 === null || d2 === null) continue;
+    if (d1 === null || d2 === null || d2 < d1) continue;
     const startDay = Math.min(d1, d2);
     const endDay = Math.max(d1, d2);
     const id = typeof item.id === 'string' && item.id.trim() ? item.id.trim().slice(0, 24) : `t${i + 1}`;
@@ -107,7 +119,7 @@ function normalizeState(input = {}, fallbackRefIso = '2026-07-15') {
   const raw = input && typeof input === 'object' ? input : {};
   const refDate = parseIsoDate(raw.refDate) !== null ? raw.refDate : base.refDate;
   const windowMode = raw.windowMode === 'rolling12' ? 'rolling12' : 'calendar';
-  const dayRule = raw.dayRule === 'inclusive' ? 'inclusive' : 'circular111';
+  const dayRule = raw.dayRule === 'circular111' ? 'circular111' : 'inclusive';
   const hasLease183 = Boolean(raw.hasLease183);
   const trips = normalizeTrips(raw.trips, base.trips);
   const monthlyGrossM = Math.round(clampNumber(raw.monthlyGrossM, 5, 300, base.monthlyGrossM));
@@ -118,6 +130,7 @@ function normalizeState(input = {}, fallbackRefIso = '2026-07-15') {
   return {
     schemaVersion: 1,
     refDate,
+    missingReference: raw.missingReference === true || raw.refDate === '',
     windowMode,
     dayRule,
     hasLease183,
@@ -135,7 +148,7 @@ function mergeStayIntervals(trips) {
   for (const trip of trips || []) {
     const s = parseIsoDate(trip?.start);
     const e = parseIsoDate(trip?.end);
-    if (s === null || e === null) continue;
+    if (s === null || e === null || e < s) continue;
     intervals.push({ startDay: Math.min(s, e), endDay: Math.max(s, e) });
   }
   intervals.sort((a, b) => a.startDay - b.startDay || a.endDay - b.endDay);
@@ -151,10 +164,10 @@ function mergeStayIntervals(trips) {
   return merged;
 }
 
-function countTripDays(startIso, endIso, dayRule = 'circular111', refIso = null) {
+function countTripDays(startIso, endIso, dayRule = 'inclusive', refIso = null) {
   const s = parseIsoDate(startIso);
   const e = parseIsoDate(endIso);
-  if (s === null || e === null) return 0;
+  if (s === null || e === null || e < s) return 0;
   const startDay = Math.min(s, e);
   const endDay = Math.max(s, e);
   const inclusive = endDay - startDay + 1;
@@ -172,7 +185,7 @@ function getWindowBounds(refDateIso, windowMode) {
     const m = dt.getUTCMonth();
     const d = dt.getUTCDate();
     const prevYearSameDay = Math.floor(Date.UTC(y - 1, m, d) / 86_400_000);
-    const startDay = prevYearSameDay + 1;
+    const startDay = prevYearSameDay + (m === 1 && d === 29 ? 0 : 1);
     return { startDay, endDay: refDay, startIso: formatDayIndex(startDay), endIso: formatDayIndex(refDay) };
   }
   const startDay = Math.floor(Date.UTC(y, 0, 1) / 86_400_000);
@@ -189,10 +202,10 @@ function evaluateResidency(state) {
   let physicalDays = 0;
   for (const iv of merged) {
     const cs = Math.max(iv.startDay, window.startDay);
-    const ce = Math.min(iv.endDay, window.endDay);
+    const ce = Math.min(iv.endDay, window.endDay, refDay);
     if (cs > ce) continue;
     let days = ce - cs + 1;
-    // Under Circular 111, completed entry + exit within the evaluated window counts as 1 combined day.
+    // In the optional historical comparison, completed entry + exit within the evaluated window counts as 1 combined day.
     if (cfg.dayRule === 'circular111' && iv.startDay === cs && iv.endDay === ce && iv.endDay < refDay && ce > cs) {
       days -= 1;
     }
@@ -211,6 +224,8 @@ function evaluateResidency(state) {
   return {
     windowStart: window.startIso,
     windowEnd: window.endIso,
+    windowDays: window.endDay - window.startDay + 1,
+    countedThrough: cfg.refDate,
     physicalDays,
     threshold: RESIDENCY_THRESHOLD,
     daysTo183,
@@ -326,14 +341,14 @@ function evaluatePermits(state) {
   return {
     wp: {
       expiry: cfg.wpExpiry,
-      daysLeft: wpDaysLeft,
+      daysLeft: wpDay === null ? null : wpDaysLeft,
       status: wpStatus,
       windowStart: formatDayIndex(wpDay - WP_WINDOW_START_DAYS),
       windowEnd: formatDayIndex(wpDay - WP_WINDOW_END_DAYS)
     },
     trc: {
       expiry: cfg.trcExpiry,
-      daysLeft: trcDaysLeft,
+      daysLeft: trcDay === null ? null : trcDaysLeft,
       status: trcStatus,
       prepDate: formatDayIndex(trcDay - 30)
     }
@@ -352,6 +367,7 @@ function computeAll(state, fallbackRefIso = '2026-07-15') {
 
 if (typeof module !== 'undefined') {
   module.exports = {
+    LAW_META, needsLawReview,
     RESIDENCY_THRESHOLD,
     TAX_CHART_MIN_M,
     TAX_CHART_MAX_M,

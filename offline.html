@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-region="VN" lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -35,12 +35,12 @@
 * { box-sizing: border-box }
 
 [hidden] { display: none !important; }
-:root { --top-gap: 40px }
+:root { --top-gap: 16px }
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(40px, 6svh, 72px) }
+  :root { --top-gap: clamp(12px, 2svh, 24px) }
 }
 @media (max-height: 500px) {
-  :root { --top-gap: 28px }
+  :root { --top-gap: 10px }
 }
 
 body {
@@ -49,6 +49,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
 }
 
@@ -56,6 +57,7 @@ main {
   width: min(100%, 48rem);
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-content: start;
 }
@@ -155,6 +157,7 @@ button:active { filter: brightness(0.92) }
   border-radius: var(--radius);
   padding: 14px 16px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
 }
@@ -222,6 +225,7 @@ button:active { filter: brightness(0.92) }
 
 .progress-wrap {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 
@@ -265,6 +269,7 @@ button:active { filter: brightness(0.92) }
 
 .hero-controls {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   padding-top: 6px;
   border-top: 1px solid var(--line);
@@ -325,6 +330,7 @@ button:active { filter: brightness(0.92) }
 
 .date-field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   min-width: 0;
 }
@@ -346,6 +352,7 @@ button:active { filter: brightness(0.92) }
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -404,6 +411,7 @@ button:active { filter: brightness(0.92) }
 
 .field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
   align-content: start;
@@ -453,6 +461,7 @@ input[type="range"] {
   border-radius: 12px;
   padding: 10px 12px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 
@@ -515,11 +524,13 @@ input[type="range"] {
   border-radius: 12px;
   padding: 10px 12px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
 .permit-meta {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
 }
 
@@ -612,6 +623,7 @@ p { margin-top: .25rem }
 
 .rule-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   margin-block: 8px;
 }
@@ -704,6 +716,41 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     scroll-behavior: auto !important;
   }
 }
+
+#lawWarning {
+  margin: 0;
+  padding: 8px 12px;
+  color: #644607;
+  background: #fff2bf;
+  border-radius: 10px;
+  font-size: .9rem;
+}
+.law-source { color: var(--muted); font-size: .78rem; overflow-wrap: anywhere }
+dialog #language { width: 100%; margin-block: 6px }
+input, output, .num { min-width: 0; font-variant-numeric: tabular-nums }
+output, .num { overflow-wrap: anywhere }
+.topbar { flex-wrap: nowrap }
+.brand { flex: 1 }
+@media (max-width: 600px) {
+  :root { --top-gap: 10px }
+  .title-row { gap: 4px; flex-wrap: nowrap }
+  .title-row strong { font-size: clamp(.87rem, 4vw, 1rem); line-height: 1.15 }
+  .region-badge { display: none }
+  .card { padding: 12px; gap: 9px }
+}
+@media (min-width: 980px) {
+  main {
+    width: min(100%, 73rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .topbar, #lawWarning, .mode-tabs { grid-column: 1 / -1 }
+  .hero-card { grid-column: 1 }
+
+}
+
+#alternateRule, #tripError, #missingDate { color: #98391a }
+.missing-reference :is(.hero-metric,.progress-wrap,#statusPill,#windowRange,#tripTotalNote,.permit-meta,.permit-head .status-pill) { visibility: hidden }
 </style>
 </head>
 <body>
@@ -721,12 +768,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+    <p id="lawWarning" role="status" hidden></p>
 
     <section class="card hero-card" aria-live="polite">
+      <small id="alternateRule" hidden></small>
       <div class="hero-head">
         <span class="label" data-text="heroLabel">Vietnam 183-day residency</span>
         <span id="statusPill" class="status-pill" data-status="nonresident">Non-resident (&lt;183d)</span>
@@ -745,7 +793,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
         <div class="progress-scale num" dir="ltr">
           <span>0d</span>
           <span class="mark-label">183d</span>
-          <span>365d</span>
+          <span id="windowLength">365d</span>
         </div>
       </div>
 
@@ -756,13 +804,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
         </div>
         <div class="ref-row">
           <label for="refDate" class="label" data-text="refDateLabel">Reference date</label>
-          <input id="refDate" type="date">
+          <input size="1" id="refDate" type="date" required><small id="missingDate" role="alert" hidden>1970–2100</small>
           <span id="windowRange" class="muted num" dir="ltr"></span>
         </div>
       </div>
 
       <label class="lease-toggle">
-        <input id="hasLease" type="checkbox">
+        <input size="1" id="hasLease" type="checkbox">
         <span data-text="hasLeaseLabel">Hold TRC or ≥183d housing lease in Vietnam</span>
       </label>
     </section>
@@ -776,12 +824,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
       <div class="trip-form">
         <div class="date-field">
           <label for="tripStart" class="label" data-text="entryLabel">Entry</label>
-          <input id="tripStart" type="date">
+          <input size="1" id="tripStart" type="date">
         </div>
         <div class="date-field">
           <label for="tripEnd" class="label" data-text="exitLabel">Exit</label>
-          <input id="tripEnd" type="date">
+          <input size="1" id="tripEnd" type="date">
         </div>
+        <small id="tripError" role="alert" hidden></small>
         <button id="addTrip" type="button" class="btn-primary">
           <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           <span data-text="addTrip">Add stay</span>
@@ -801,17 +850,17 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
           <label for="grossM" class="label" data-text="grossLabel">Monthly gross (M VND)</label>
           <div class="stepper">
             <button id="grossDown" type="button" aria-label="-5">−5</button>
-            <input id="grossM" type="number" inputmode="numeric" min="5" max="300" step="1" value="60">
+            <input size="1" id="grossM" type="number" inputmode="numeric" min="5" max="300" step="1" value="60">
             <button id="grossUp" type="button" aria-label="+5">+5</button>
           </div>
-          <input id="grossRange" type="range" min="10" max="250" step="1" value="60" aria-label="Monthly gross slider">
+          <input size="1" id="grossRange" type="range" min="5" max="300" step="1" value="60" aria-label="Monthly gross slider">
         </div>
 
         <div class="field">
           <label for="dependents" class="label" data-text="dependentsLabel">Dependents</label>
           <div class="stepper">
             <button id="depDown" type="button" aria-label="-1">−1</button>
-            <input id="dependents" type="number" inputmode="numeric" min="0" max="8" step="1" value="0">
+            <input size="1" id="dependents" type="number" inputmode="numeric" min="0" max="8" step="1" value="0">
             <button id="depUp" type="button" aria-label="+1">+1</button>
           </div>
           <small id="crossoverText" class="muted num"></small>
@@ -852,7 +901,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
             <label for="wpExpiry" class="label" data-text="wpLabel">Work Permit expiry</label>
             <span id="wpPill" class="status-pill" data-status="ok">On track</span>
           </div>
-          <input id="wpExpiry" type="date">
+          <input size="1" id="wpExpiry" type="date">
           <div class="permit-meta">
             <strong id="wpCountdown" class="num"></strong>
             <small id="wpWindowText" class="muted num"></small>
@@ -864,7 +913,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
             <label for="trcExpiry" class="label" data-text="trcLabel">TRC expiry</label>
             <span id="trcPill" class="status-pill" data-status="ok">Valid</span>
           </div>
-          <input id="trcExpiry" type="date">
+          <input size="1" id="trcExpiry" type="date">
           <div class="permit-meta">
             <strong id="trcCountdown" class="num"></strong>
             <small id="trcPrepText" class="muted num"></small>
@@ -880,6 +929,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
         <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
       </div>
       <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+      <small class="law-source"></small>
     </section>
   </main>
 
@@ -888,6 +938,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
       <h2 id="guide" data-text="help">Help &amp; Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <select id="language" aria-label="Language"></select>
 
     <button id="share" type="button" data-text="share">Share</button>
 
@@ -898,7 +949,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
         <button type="button" class="rule-btn" data-tax-rule="classic2025" data-text="taxRuleClassic">2025 Classic</button>
       </div>
       <div class="rule-list" role="group">
-        <button type="button" class="rule-btn" data-day-rule="circular111" data-text="dayRuleCircular">Circular 111: Arrival + Departure = 1d</button>
+        <button type="button" class="rule-btn" data-day-rule="circular111" data-text="dayRuleCircular">Legacy comparison only</button>
         <button type="button" class="rule-btn" data-day-rule="inclusive" data-text="dayRuleInclusive">Inclusive calendar days</button>
       </div>
       <p data-text="taxRuleNote"></p>
@@ -907,6 +958,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
     <section class="help-section">
       <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
       <p data-text="regionNotice"></p>
+      <small class="law-source"></small>
     </section>
 
     <p data-text="fixedVersion"></p>
@@ -978,15 +1030,15 @@ const messages = {
     "windowCalendar": "Calendar Year",
     "windowRolling": "Rolling 12 Months",
     "refDateLabel": "Reference date",
-    "hasLeaseLabel": "Hold TRC or ≥183d housing lease in Vietnam",
+    "hasLeaseLabel": "Qualifying residence in Vietnam, no evidence of tax residence elsewhere",
     "staysHeading": "Vietnam Stays",
     "entryLabel": "Entry",
     "exitLabel": "Exit",
     "addTrip": "Add stay",
     "removeTrip": "Remove stay",
     "noTrips": "No stays added yet. Add entry and exit dates above.",
-    "tripInvalid": "Please enter valid entry and exit dates.",
-    "tripDaysBadge": "{d}d",
+    "tripInvalid": "Enter both dates. Exit cannot precede entry.",
+    "tripDaysBadge": "Full stay: {d}d",
     "taxHeading": "Resident (5–35%) vs Non-Resident (Flat 20%)",
     "grossLabel": "Monthly gross (M VND)",
     "dependentsLabel": "Dependents",
@@ -1029,11 +1081,11 @@ const messages = {
     "taxRuleHeading": "PIT & Day-Count Basis",
     "taxRule2026": "2026 Law 109/2025 (15.5M ded., 5–35% 5-bracket)",
     "taxRuleClassic": "2025 Classic (11.0M ded., 5–35% 7-bracket)",
-    "dayRuleCircular": "Circular 111: Arrival + Departure = 1 day",
-    "dayRuleInclusive": "Inclusive calendar days (both ends)",
+    "dayRuleCircular": "Legacy comparison only: combine entry and exit",
+    "dayRuleInclusive": "2026 · Both dates count, same day once",
     "taxRuleNote": "Law No. 109/2025/QH15 & Res. 110/2025/UBTVQH15 raised 2026 personal deduction to 15.5M VND/mo (6.2M/dependent) and streamlined brackets to 5 tiers (5/10/20/30/35%). Compulsory SI/HI (if applicable) further reduces assessable income.",
     "regionHeading": "Applicable Region & Disclaimer",
-    "regionNotice": "Designed strictly for Vietnam (VN) PIT 183-day residency and Work Permit / TRC rules (Circular 111/2013/TT-BTC, Law 109/2025/QH15, Decree 219/2025/ND-CP — 45–10d WP renewal window; legacy Decree 152/70 was 45–5d). Local estimation only; confirm with Vietnam tax authorities or licensed counsel.",
+    "regionNotice": "Designed strictly for Vietnam (VN) PIT 183-day residency and Work Permit / TRC rules (Decree 253/2026/ND-CP Art. 4, Law 109/2025/QH15, Decree 219/2025/ND-CP — 45–10d WP renewal window; legacy Decree 152/70 was 45–5d). Local estimation only; confirm with Vietnam tax authorities or licensed counsel.",
     "pastTitle": "Version history",
     "pastCurrent": "Current version",
     "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
@@ -1059,7 +1111,7 @@ const messages = {
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
-    "summaryTemplate": "VN 183-Day Tax & TRC ({window})\nWindow: {winStart} → {winEnd} | Physical days: {days}/183 ({status})\nIncome: {gross}M VND/mo ({deps} dep.) | Resident PIT: {resTax} ({resRate}%) vs Non-res 20%: {nonResTax}\nWP expiry: {wpDate} ({wpLeft}) | TRC expiry: {trcDate} ({trcLeft})"
+    "summaryTemplate": "VN 183-Day Tax & TRC ({window})\nWindow: {winStart} → {winEnd}\nCounted through {cutoff} · {rule} | Physical days: {days}/183 ({status})\nIncome: {gross}M VND/mo ({deps} dep.) | Resident PIT: {resTax} ({resRate}%) vs Non-res 20%: {nonResTax}\nWP expiry: {wpDate} ({wpLeft}) | TRC expiry: {trcDate} ({trcLeft})"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1085,15 +1137,15 @@ const messages = {
     "windowCalendar": "Năm dương lịch",
     "windowRolling": "12 tháng liên tục",
     "refDateLabel": "Ngày đối chiếu",
-    "hasLeaseLabel": "Có TRC hoặc hợp đồng thuê nhà ≥183 ngày tại VN",
+    "hasLeaseLabel": "Có nơi ở thường xuyên tại VN, không chứng minh cư trú thuế ở nước khác",
     "staysHeading": "Lịch sử lưu trú tại Việt Nam",
     "entryLabel": "Nhập cảnh",
     "exitLabel": "Xuất cảnh",
     "addTrip": "Thêm đợt lưu trú",
     "removeTrip": "Xóa đợt lưu trú",
     "noTrips": "Chưa có đợt lưu trú nào. Hãy thêm ngày nhập/xuất cảnh ở trên.",
-    "tripInvalid": "Vui lòng nhập ngày nhập cảnh và xuất cảnh hợp lệ.",
-    "tripDaysBadge": "{d} ngày",
+    "tripInvalid": "Nhập đủ ngày. Ngày xuất cảnh không được trước ngày nhập cảnh.",
+    "tripDaysBadge": "Cả chuyến: {d} ngày",
     "taxHeading": "Thuế TNCN: Cư trú (5–35%) vs Không cư trú (20%)",
     "grossLabel": "Thu nhập gộp/tháng (triệu VND)",
     "dependentsLabel": "Người phụ thuộc",
@@ -1136,11 +1188,11 @@ const messages = {
     "taxRuleHeading": "Cơ sở tính thuế & đếm ngày",
     "taxRule2026": "Luật 109/2025 (Giảm trừ 15,5tr · Biểu 5 bậc 5–35%)",
     "taxRuleClassic": "Mức cũ 2025 (Giảm trừ 11,0tr · Biểu 7 bậc 5–35%)",
-    "dayRuleCircular": "Thông tư 111: Ngày đến + Ngày đi = 1 ngày",
-    "dayRuleInclusive": "Đếm đủ cả hai ngày đầu và cuối",
+    "dayRuleCircular": "Chỉ so sánh cách cũ: gộp ngày đến và đi",
+    "dayRuleInclusive": "2026 · Tính cả hai ngày, trùng ngày chỉ tính một",
     "taxRuleNote": "Luật số 109/2025/QH15 & NQ 110/2025/UBTVQH15 nâng giảm trừ bản thân từ 2026 lên 15,5 triệu/tháng (6,2 triệu/người phụ thuộc) và rút gọn còn 5 bậc (5/10/20/30/35%). BHXH/BHYT bắt buộc (nếu có) sẽ được trừ thêm trước khi tính thuế.",
     "regionHeading": "Phạm vi áp dụng & Miễn trừ trách nhiệm",
-    "regionNotice": "Công cụ chỉ thiết kế cho quy định Việt Nam (VN): Thông tư 111/2013/TT-BTC (183 ngày), Luật Thuế TNCN 109/2025/QH15 và Nghị định 219/2025/NĐ-CP (gia hạn WP trước 45–10 ngày; NĐ 152/70 trước đây là 45–5 ngày). Chỉ dùng tham khảo nội bộ; cần đối chiếu với cơ quan thuế hoặc luật sư.",
+    "regionNotice": "Công cụ chỉ thiết kế cho quy định Việt Nam (VN): NĐ 253/2026/NĐ-CP Điều 4 (183 ngày), Luật Thuế TNCN 109/2025/QH15 và Nghị định 219/2025/NĐ-CP (gia hạn WP trước 45–10 ngày; NĐ 152/70 trước đây là 45–5 ngày). Chỉ dùng tham khảo nội bộ; cần đối chiếu với cơ quan thuế hoặc luật sư.",
     "pastTitle": "Lịch sử phiên bản",
     "pastCurrent": "Phiên bản hiện tại",
     "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
@@ -1166,7 +1218,7 @@ const messages = {
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
     "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
-    "summaryTemplate": "Thuế 183 ngày & TRC VN ({window})\nKỳ tính: {winStart} → {winEnd} | Số ngày: {days}/183 ({status})\nThu nhập: {gross} triệu/tháng ({deps} NPT) | Cư trú: {resTax} ({resRate}%) vs Không cư trú 20%: {nonResTax}\nHạn WP: {wpDate} ({wpLeft}) | Hạn TRC: {trcDate} ({trcLeft})"
+    "summaryTemplate": "Thuế 183 ngày & TRC VN ({window})\nKỳ tính: {winStart} → {winEnd}\nTính đến {cutoff} · {rule} | Số ngày: {days}/183 ({status})\nThu nhập: {gross} triệu/tháng ({deps} NPT) | Cư trú: {resTax} ({resRate}%) vs Không cư trú 20%: {nonResTax}\nHạn WP: {wpDate} ({wpLeft}) | Hạn TRC: {trcDate} ({trcLeft})"
   }
 };
 
@@ -1185,6 +1237,21 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 </script>
 <script>
 'use strict';
+
+// Annual review is a maintenance checkpoint, not a statutory sunset.
+const LAW_META = Object.freeze({
+  region: 'VN',
+  taxYear: 2026,
+  effectiveFrom: '2026-01-01',
+  reviewDue: '2026-12-31',
+  authority: "Quốc hội · 109/2025/QH15",
+  officialUrl: 'https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/12/192-vbhn-vpqh.signed.pdf'
+});
+
+function needsLawReview(now = new Date()) {
+  // Both jurisdictions use UTC+7, including at the year boundary.
+  return new Date(now.getTime() + 7 * 3600000).toISOString().slice(0, 10) > LAW_META.reviewDue;
+}
 
 // Vietnam 183-day tax residency, PIT (2026 Law 109/2025/QH15 & 2025 Classic),
 // and Work Permit / TRC expiry engine (Decree 219/2025/ND-CP).
@@ -1253,17 +1320,14 @@ function makeDefaultState(refIso = '2026-07-15') {
     schemaVersion: 1,
     refDate: validRef,
     windowMode: 'calendar',
-    dayRule: 'circular111',
+    dayRule: 'inclusive',
     hasLease183: false,
-    trips: [
-      { id: 't1', start: addDaysIso(validRef, -160), end: addDaysIso(validRef, -75) },
-      { id: 't2', start: addDaysIso(validRef, -60), end: validRef }
-    ],
+    trips: [],
     monthlyGrossM: 60,
     dependents: 0,
     taxRule: 'law2026',
-    wpExpiry: addDaysIso(validRef, 32),
-    trcExpiry: addDaysIso(validRef, 40)
+    wpExpiry: '',
+    trcExpiry: ''
   };
 }
 
@@ -1275,7 +1339,7 @@ function normalizeTrips(rawTrips, fallbackTrips) {
     if (!item || typeof item !== 'object') continue;
     const d1 = parseIsoDate(item.start);
     const d2 = parseIsoDate(item.end);
-    if (d1 === null || d2 === null) continue;
+    if (d1 === null || d2 === null || d2 < d1) continue;
     const startDay = Math.min(d1, d2);
     const endDay = Math.max(d1, d2);
     const id = typeof item.id === 'string' && item.id.trim() ? item.id.trim().slice(0, 24) : `t${i + 1}`;
@@ -1293,7 +1357,7 @@ function normalizeState(input = {}, fallbackRefIso = '2026-07-15') {
   const raw = input && typeof input === 'object' ? input : {};
   const refDate = parseIsoDate(raw.refDate) !== null ? raw.refDate : base.refDate;
   const windowMode = raw.windowMode === 'rolling12' ? 'rolling12' : 'calendar';
-  const dayRule = raw.dayRule === 'inclusive' ? 'inclusive' : 'circular111';
+  const dayRule = raw.dayRule === 'circular111' ? 'circular111' : 'inclusive';
   const hasLease183 = Boolean(raw.hasLease183);
   const trips = normalizeTrips(raw.trips, base.trips);
   const monthlyGrossM = Math.round(clampNumber(raw.monthlyGrossM, 5, 300, base.monthlyGrossM));
@@ -1304,6 +1368,7 @@ function normalizeState(input = {}, fallbackRefIso = '2026-07-15') {
   return {
     schemaVersion: 1,
     refDate,
+    missingReference: raw.missingReference === true || raw.refDate === '',
     windowMode,
     dayRule,
     hasLease183,
@@ -1321,7 +1386,7 @@ function mergeStayIntervals(trips) {
   for (const trip of trips || []) {
     const s = parseIsoDate(trip?.start);
     const e = parseIsoDate(trip?.end);
-    if (s === null || e === null) continue;
+    if (s === null || e === null || e < s) continue;
     intervals.push({ startDay: Math.min(s, e), endDay: Math.max(s, e) });
   }
   intervals.sort((a, b) => a.startDay - b.startDay || a.endDay - b.endDay);
@@ -1337,10 +1402,10 @@ function mergeStayIntervals(trips) {
   return merged;
 }
 
-function countTripDays(startIso, endIso, dayRule = 'circular111', refIso = null) {
+function countTripDays(startIso, endIso, dayRule = 'inclusive', refIso = null) {
   const s = parseIsoDate(startIso);
   const e = parseIsoDate(endIso);
-  if (s === null || e === null) return 0;
+  if (s === null || e === null || e < s) return 0;
   const startDay = Math.min(s, e);
   const endDay = Math.max(s, e);
   const inclusive = endDay - startDay + 1;
@@ -1358,7 +1423,7 @@ function getWindowBounds(refDateIso, windowMode) {
     const m = dt.getUTCMonth();
     const d = dt.getUTCDate();
     const prevYearSameDay = Math.floor(Date.UTC(y - 1, m, d) / 86_400_000);
-    const startDay = prevYearSameDay + 1;
+    const startDay = prevYearSameDay + (m === 1 && d === 29 ? 0 : 1);
     return { startDay, endDay: refDay, startIso: formatDayIndex(startDay), endIso: formatDayIndex(refDay) };
   }
   const startDay = Math.floor(Date.UTC(y, 0, 1) / 86_400_000);
@@ -1375,10 +1440,10 @@ function evaluateResidency(state) {
   let physicalDays = 0;
   for (const iv of merged) {
     const cs = Math.max(iv.startDay, window.startDay);
-    const ce = Math.min(iv.endDay, window.endDay);
+    const ce = Math.min(iv.endDay, window.endDay, refDay);
     if (cs > ce) continue;
     let days = ce - cs + 1;
-    // Under Circular 111, completed entry + exit within the evaluated window counts as 1 combined day.
+    // In the optional historical comparison, completed entry + exit within the evaluated window counts as 1 combined day.
     if (cfg.dayRule === 'circular111' && iv.startDay === cs && iv.endDay === ce && iv.endDay < refDay && ce > cs) {
       days -= 1;
     }
@@ -1397,6 +1462,8 @@ function evaluateResidency(state) {
   return {
     windowStart: window.startIso,
     windowEnd: window.endIso,
+    windowDays: window.endDay - window.startDay + 1,
+    countedThrough: cfg.refDate,
     physicalDays,
     threshold: RESIDENCY_THRESHOLD,
     daysTo183,
@@ -1512,14 +1579,14 @@ function evaluatePermits(state) {
   return {
     wp: {
       expiry: cfg.wpExpiry,
-      daysLeft: wpDaysLeft,
+      daysLeft: wpDay === null ? null : wpDaysLeft,
       status: wpStatus,
       windowStart: formatDayIndex(wpDay - WP_WINDOW_START_DAYS),
       windowEnd: formatDayIndex(wpDay - WP_WINDOW_END_DAYS)
     },
     trc: {
       expiry: cfg.trcExpiry,
-      daysLeft: trcDaysLeft,
+      daysLeft: trcDay === null ? null : trcDaysLeft,
       status: trcStatus,
       prepDate: formatDayIndex(trcDay - 30)
     }
@@ -1538,6 +1605,7 @@ function computeAll(state, fallbackRefIso = '2026-07-15') {
 
 if (typeof module !== 'undefined') {
   module.exports = {
+    LAW_META, needsLawReview,
     RESIDENCY_THRESHOLD,
     TAX_CHART_MIN_M,
     TAX_CHART_MAX_M,
@@ -1613,7 +1681,7 @@ function loadState() {
     if (!raw) return makeDefaultState(initialRef);
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return makeDefaultState(initialRef);
-    return normalizeState(parsed, initialRef);
+    return normalizeState({ ...parsed, dayRule: parsed.schemaVersion === 1 ? 'inclusive' : parsed.dayRule }, initialRef);
   } catch {
     return makeDefaultState(initialRef);
   }
@@ -1621,7 +1689,7 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 2 }));
   } catch {
     // Ignore storage quota or private mode restrictions cleanly.
   }
@@ -1646,7 +1714,22 @@ function formatVndExact(vnd) {
   return Math.round(vnd).toLocaleString('en-US') + ' ₫';
 }
 
+function updateLawNotice() {
+  const banner = el('lawWarning');
+  banner.hidden = !needsLawReview();
+  banner.textContent = currentLang() === 'en'
+    ? 'Review due. Check the latest official guidance before using these estimates.'
+    : 'Đã đến hạn rà soát. Hãy kiểm tra thông báo chính thức mới nhất trước khi dùng kết quả.';
+  for (const node of document.querySelectorAll('.law-source')) {
+    node.textContent = LAW_META.taxYear + ' · ' + LAW_META.authority;
+    node.title = LAW_META.officialUrl;
+  }
+}
+document.addEventListener('visibilitychange', updateLawNotice);
+window.addEventListener('pageshow', updateLawNotice);
+
 function translate() {
+  updateLawNotice();
   const code = currentLang();
   const t = messages[code];
   document.documentElement.lang = code;
@@ -1807,6 +1890,7 @@ function renderTaxChart(pit) {
 }
 
 function formatDaysLeftLabel(daysLeft, t) {
+  if (daysLeft === null) return '—';
   if (daysLeft === 0) return t.daysToday;
   if (daysLeft > 0) return t.daysLeft.replace('{n}', String(daysLeft));
   return t.daysExpired.replace('{n}', String(Math.abs(daysLeft)));
@@ -1848,12 +1932,14 @@ function renderTrips(t) {
     rm.textContent = '×';
     rm.setAttribute('aria-label', `${t.removeTrip} ${trip.start} ${trip.end}`);
     rm.onclick = () => {
+      lastUndoSnapshot = structuredClone(state);
       state = normalizeState({
         ...state,
         trips: state.trips.filter(item => item.id !== trip.id)
       }, initialRef);
       saveState();
       render();
+      showToast(currentLang() === 'vi' ? 'Đã xóa' : 'Stay removed', {durationMs: 4200, canUndo: true});
     };
 
     li.append(info, rm);
@@ -1866,9 +1952,15 @@ function render() {
   const t = messages[code];
   const out = computeAll(state, initialRef);
   state = out.config;
+  const missing = Boolean(state.missingReference);
+  document.querySelector('main').classList.toggle('missing-reference', missing);
+  el('copySummary').disabled = el('addTrip').disabled = missing;
+  el('missingDate').hidden = !missing;
   const { residency, pit, permits } = out;
 
   // Hero residency
+  el('alternateRule').hidden = state.dayRule !== 'circular111';
+  el('alternateRule').textContent = t.dayRuleCircular;
   const pill = el('statusPill');
   const statusLabels = {
     nonresident: t.statusNonresident,
@@ -1888,14 +1980,16 @@ function render() {
     el('daysDelta').textContent = t.daysToGo.replace('{n}', String(residency.daysTo183));
   }
 
-  const pct = Math.min(100, Math.max(0, (residency.physicalDays / 365) * 100));
+  const pct = Math.min(100, Math.max(0, (residency.physicalDays / residency.windowDays) * 100));
+  el('windowLength').textContent = residency.windowDays + 'd';
+  document.querySelector('.progress-marker').style.left = (18300 / residency.windowDays) + '%';
   el('progressFill').style.width = pct.toFixed(1) + '%';
 
   for (const btn of document.querySelectorAll('[data-window]')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.window === state.windowMode));
   }
-  if (document.activeElement !== el('refDate')) el('refDate').value = state.refDate;
-  el('windowRange').textContent = `${residency.windowStart} → ${residency.windowEnd}`;
+  if (document.activeElement !== el('refDate')) el('refDate').value = missing ? '' : state.refDate;
+  el('windowRange').textContent = `${residency.windowStart} → ${residency.windowEnd} · ${code === "vi" ? "Tính đến" : "Through"} ${residency.countedThrough}`;
   el('hasLease').checked = state.hasLease183;
 
   // Trips
@@ -1904,7 +1998,7 @@ function render() {
 
   // Tax comparison
   if (document.activeElement !== el('grossM')) el('grossM').value = String(state.monthlyGrossM);
-  el('grossRange').value = String(Math.min(250, Math.max(10, state.monthlyGrossM)));
+  el('grossRange').value = String(state.monthlyGrossM);
   if (document.activeElement !== el('dependents')) el('dependents').value = String(state.dependents);
 
   el('crossoverText').textContent = pit.crossoverM
@@ -1936,6 +2030,11 @@ function render() {
   if (document.activeElement !== el('wpExpiry')) el('wpExpiry').value = state.wpExpiry;
   if (document.activeElement !== el('trcExpiry')) el('trcExpiry').value = state.trcExpiry;
 
+  for (const prefix of ['wp','trc']) {
+    const missing = !state[prefix + 'Expiry'];
+    el(prefix + 'Pill').hidden = missing;
+    el(prefix + 'Countdown').closest('.permit-meta').hidden = missing;
+  }
   const wpPill = el('wpPill');
   const wpLabels = {
     ok: t.wpOk,
@@ -1980,12 +2079,12 @@ for (const btn of document.querySelectorAll('[data-window]')) {
   };
 }
 
-el('refDate').onchange = () => {
-  if (parseIsoDate(el('refDate').value) !== null) {
-    state = normalizeState({ ...state, refDate: el('refDate').value }, initialRef);
-    saveState();
-    render();
-  }
+el('refDate').oninput = () => {
+  const refDate = el('refDate').value;
+  state = normalizeState({ ...state, refDate, missingReference: parseIsoDate(refDate) === null }, initialRef);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
 };
 
 el('hasLease').onchange = () => {
@@ -2002,15 +2101,22 @@ el('addTrip').onclick = () => {
   const s = el('tripStart').value;
   const e = el('tripEnd').value;
   if (parseIsoDate(s) === null || parseIsoDate(e) === null) {
-    showToast(messages[currentLang()].tripInvalid);
+    el('tripError').hidden = false;
+    el('tripError').textContent = messages[currentLang()].tripInvalid;
     return;
   }
   const d1 = parseIsoDate(s);
   const d2 = parseIsoDate(e);
+  if (d2 < d1 || state.trips.length >= 40) {
+    el('tripError').textContent = d2 < d1 ? messages[currentLang()].tripInvalid : '40 / 40';
+    el('tripError').hidden = false;
+    return;
+  }
+  el('tripError').hidden = true;
   const newTrip = {
     id: 't' + Date.now().toString(36),
-    start: formatDayIndex(Math.min(d1, d2)),
-    end: formatDayIndex(Math.max(d1, d2))
+    start: s,
+    end: e
   };
   state = normalizeState({ ...state, trips: [...state.trips, newTrip] }, initialRef);
   saveState();
@@ -2044,20 +2150,16 @@ el('dependents').oninput = () => {
 };
 el('dependents').onblur = () => { el('dependents').value = String(state.dependents); };
 
-el('wpExpiry').onchange = () => {
-  if (parseIsoDate(el('wpExpiry').value) !== null) {
-    state = normalizeState({ ...state, wpExpiry: el('wpExpiry').value }, initialRef);
-    saveState();
-    render();
-  }
+el('wpExpiry').oninput = () => {
+  state = normalizeState({ ...state, wpExpiry: el('wpExpiry').value }, initialRef);
+  saveState();
+  render();
 };
 
-el('trcExpiry').onchange = () => {
-  if (parseIsoDate(el('trcExpiry').value) !== null) {
-    state = normalizeState({ ...state, trcExpiry: el('trcExpiry').value }, initialRef);
-    saveState();
-    render();
-  }
+el('trcExpiry').oninput = () => {
+  state = normalizeState({ ...state, trcExpiry: el('trcExpiry').value }, initialRef);
+  saveState();
+  render();
 };
 
 for (const btn of document.querySelectorAll('[data-tax-rule]')) {
@@ -2077,6 +2179,7 @@ for (const btn of document.querySelectorAll('[data-day-rule]')) {
 }
 
 el('copySummary').onclick = async () => {
+  if (state.missingReference) return;
   const t = messages[currentLang()];
   const out = computeAll(state, initialRef);
   const statusMap = {
@@ -2089,6 +2192,8 @@ el('copySummary').onclick = async () => {
     .replace('{window}', state.windowMode === 'rolling12' ? t.windowRolling : t.windowCalendar)
     .replace('{winStart}', out.residency.windowStart)
     .replace('{winEnd}', out.residency.windowEnd)
+    .replace('{cutoff}', out.residency.countedThrough)
+    .replace('{rule}', state.dayRule === 'circular111' ? t.dayRuleCircular : t.dayRuleInclusive)
     .replace('{days}', String(out.residency.physicalDays))
     .replace('{status}', statusMap[out.residency.status])
     .replace('{gross}', String(state.monthlyGrossM))
@@ -2096,9 +2201,9 @@ el('copySummary').onclick = async () => {
     .replace('{resTax}', formatVndMillions(out.pit.resident.tax))
     .replace('{resRate}', out.pit.resident.effectiveRate.toFixed(1))
     .replace('{nonResTax}', formatVndMillions(out.pit.nonResident.tax))
-    .replace('{wpDate}', state.wpExpiry)
+    .replace('{wpDate}', state.wpExpiry || '—')
     .replace('{wpLeft}', formatDaysLeftLabel(out.permits.wp.daysLeft, t))
-    .replace('{trcDate}', state.trcExpiry)
+    .replace('{trcDate}', state.trcExpiry || '—')
     .replace('{trcLeft}', formatDaysLeftLabel(out.permits.trc.daysLeft, t));
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {

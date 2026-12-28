@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-region="VN" lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -39,12 +39,13 @@
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
+    <p id="lawWarning" role="status" hidden></p>
 
     <section class="card hero-card" aria-live="polite">
+      <small id="alternateRule" hidden></small>
       <div class="hero-head">
         <span class="label" data-text="heroLabel">Vietnam 183-day residency</span>
         <span id="statusPill" class="status-pill" data-status="nonresident">Non-resident (&lt;183d)</span>
@@ -63,7 +64,7 @@
         <div class="progress-scale num" dir="ltr">
           <span>0d</span>
           <span class="mark-label">183d</span>
-          <span>365d</span>
+          <span id="windowLength">365d</span>
         </div>
       </div>
 
@@ -74,13 +75,13 @@
         </div>
         <div class="ref-row">
           <label for="refDate" class="label" data-text="refDateLabel">Reference date</label>
-          <input id="refDate" type="date">
+          <input size="1" id="refDate" type="date" required><small id="missingDate" role="alert" hidden>1970–2100</small>
           <span id="windowRange" class="muted num" dir="ltr"></span>
         </div>
       </div>
 
       <label class="lease-toggle">
-        <input id="hasLease" type="checkbox">
+        <input size="1" id="hasLease" type="checkbox">
         <span data-text="hasLeaseLabel">Hold TRC or ≥183d housing lease in Vietnam</span>
       </label>
     </section>
@@ -94,12 +95,13 @@
       <div class="trip-form">
         <div class="date-field">
           <label for="tripStart" class="label" data-text="entryLabel">Entry</label>
-          <input id="tripStart" type="date">
+          <input size="1" id="tripStart" type="date">
         </div>
         <div class="date-field">
           <label for="tripEnd" class="label" data-text="exitLabel">Exit</label>
-          <input id="tripEnd" type="date">
+          <input size="1" id="tripEnd" type="date">
         </div>
+        <small id="tripError" role="alert" hidden></small>
         <button id="addTrip" type="button" class="btn-primary">
           <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           <span data-text="addTrip">Add stay</span>
@@ -119,17 +121,17 @@
           <label for="grossM" class="label" data-text="grossLabel">Monthly gross (M VND)</label>
           <div class="stepper">
             <button id="grossDown" type="button" aria-label="-5">−5</button>
-            <input id="grossM" type="number" inputmode="numeric" min="5" max="300" step="1" value="60">
+            <input size="1" id="grossM" type="number" inputmode="numeric" min="5" max="300" step="1" value="60">
             <button id="grossUp" type="button" aria-label="+5">+5</button>
           </div>
-          <input id="grossRange" type="range" min="10" max="250" step="1" value="60" aria-label="Monthly gross slider">
+          <input size="1" id="grossRange" type="range" min="5" max="300" step="1" value="60" aria-label="Monthly gross slider">
         </div>
 
         <div class="field">
           <label for="dependents" class="label" data-text="dependentsLabel">Dependents</label>
           <div class="stepper">
             <button id="depDown" type="button" aria-label="-1">−1</button>
-            <input id="dependents" type="number" inputmode="numeric" min="0" max="8" step="1" value="0">
+            <input size="1" id="dependents" type="number" inputmode="numeric" min="0" max="8" step="1" value="0">
             <button id="depUp" type="button" aria-label="+1">+1</button>
           </div>
           <small id="crossoverText" class="muted num"></small>
@@ -170,7 +172,7 @@
             <label for="wpExpiry" class="label" data-text="wpLabel">Work Permit expiry</label>
             <span id="wpPill" class="status-pill" data-status="ok">On track</span>
           </div>
-          <input id="wpExpiry" type="date">
+          <input size="1" id="wpExpiry" type="date">
           <div class="permit-meta">
             <strong id="wpCountdown" class="num"></strong>
             <small id="wpWindowText" class="muted num"></small>
@@ -182,7 +184,7 @@
             <label for="trcExpiry" class="label" data-text="trcLabel">TRC expiry</label>
             <span id="trcPill" class="status-pill" data-status="ok">Valid</span>
           </div>
-          <input id="trcExpiry" type="date">
+          <input size="1" id="trcExpiry" type="date">
           <div class="permit-meta">
             <strong id="trcCountdown" class="num"></strong>
             <small id="trcPrepText" class="muted num"></small>
@@ -198,6 +200,7 @@
         <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
       </div>
       <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+      <small class="law-source"></small>
     </section>
   </main>
 
@@ -206,6 +209,7 @@
       <h2 id="guide" data-text="help">Help &amp; Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <select id="language" aria-label="Language"></select>
 
     <button id="share" type="button" data-text="share">Share</button>
 
@@ -216,7 +220,7 @@
         <button type="button" class="rule-btn" data-tax-rule="classic2025" data-text="taxRuleClassic">2025 Classic</button>
       </div>
       <div class="rule-list" role="group">
-        <button type="button" class="rule-btn" data-day-rule="circular111" data-text="dayRuleCircular">Circular 111: Arrival + Departure = 1d</button>
+        <button type="button" class="rule-btn" data-day-rule="circular111" data-text="dayRuleCircular">Legacy comparison only</button>
         <button type="button" class="rule-btn" data-day-rule="inclusive" data-text="dayRuleInclusive">Inclusive calendar days</button>
       </div>
       <p data-text="taxRuleNote"></p>
@@ -225,6 +229,7 @@
     <section class="help-section">
       <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
       <p data-text="regionNotice"></p>
+      <small class="law-source"></small>
     </section>
 
     <!-- web:install -->
