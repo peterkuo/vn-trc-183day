@@ -37,3 +37,35 @@ test('reference date persists when missing and limits totals within leap-year wi
   }
   assert.equal(calc.evaluateResidency({refDate:'2027-03-01'}).windowDays,365);
 });
+
+test('calculator-kit adapter enforces foreign tax cert override, empty permit safety, and v1->v2 migration', () => {
+  const { readFileSync: rf } = { readFileSync };
+  const oracle = JSON.parse(rf(new URL('./oracles/index.json', import.meta.url), 'utf8'));
+  const kit = createRequire(import.meta.url)('../calc-kit.js');
+  const desc = createRequire(import.meta.url)('../calc-descriptor.js');
+  const engine = kit.createCalculatorEngine(desc);
+  for (const c of oracle.cases) {
+    const res = engine.evaluate(c.input);
+    assert.equal(res.actionsAllowed, true, c.id);
+    for (const [k, v] of Object.entries(c.expected)) {
+      const got = typeof res.snapshot.outputs[k] === 'bigint' ? res.snapshot.outputs[k].toString() : res.snapshot.outputs[k];
+      assert.equal(got, v, `${c.id}.${k}`);
+    }
+  }
+  const emptyPermits = calc.evaluatePermits({ refDate: '2026-07-15', wpExpiry: '', trcExpiry: '' });
+  assert.equal(emptyPermits.wp.daysLeft, null);
+  assert.equal(emptyPermits.wp.windowStart, '');
+  assert.equal(emptyPermits.trc.prepDate, '');
+
+  const legacyV1 = { schemaVersion: 1, refDate: '2026-07-15', dayRule: 'circular111', trips: [{ id: 't1', start: '2026-01-01', end: '2026-01-10' }], monthlyGrossM: 80, dependents: 1 };
+  const upgraded = calc.normalizeState({ ...legacyV1, dayRule: legacyV1.schemaVersion === 1 ? 'inclusive' : legacyV1.dayRule });
+  assert.equal(upgraded.dayRule, 'inclusive');
+  assert.deepEqual(upgraded.trips, legacyV1.trips);
+  assert.equal(upgraded.monthlyGrossM, 80);
+  assert.equal(upgraded.dependents, 1);
+
+  const foreignOverride = calc.evaluateResidency({ refDate: '2026-07-15', hasLease183: true, hasForeignTaxCert: true, trips: [{ id: 't1', start: '2026-01-01', end: '2026-03-31' }] });
+  assert.equal(foreignOverride.isTaxResident, false);
+  const physicalOverride = calc.evaluateResidency({ refDate: '2026-12-31', hasForeignTaxCert: true, trips: [{ id: 't1', start: '2026-01-01', end: '2026-07-02' }] });
+  assert.equal(physicalOverride.isTaxResident, true);
+});

@@ -346,7 +346,9 @@ function render() {
 
   el('daysValue').textContent = `${residency.physicalDays} / 183 ${t.daysUnit}`;
   if (residency.physicalDays >= 183) {
-    el('daysDelta').textContent = t.daysOver.replace('{n}', String(residency.over183));
+    el('daysDelta').textContent = residency.over183 === 0
+      ? t.daysOverExact
+      : t.daysOver.replace('{n}', String(residency.over183));
   } else if (state.hasLease183) {
     el('daysDelta').textContent = t.leaseOverride;
   } else {
@@ -466,8 +468,10 @@ el('hasLease').onchange = () => {
   render();
 };
 
-// Seed default trip add dates
-el('tripStart').value = addDaysIso(state.refDate, -14);
+// Seed default trip add dates (clamp inside current calendar year to avoid prior-year confusion)
+const _seedStart = addDaysIso(state.refDate, -14);
+const _yearStart = state.refDate.slice(0, 4) + '-01-01';
+el('tripStart').value = (state.windowMode === 'calendar' && _seedStart < _yearStart) ? _yearStart : _seedStart;
 el('tripEnd').value = state.refDate;
 
 el('addTrip').onclick = () => {

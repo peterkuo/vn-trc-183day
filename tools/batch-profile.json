@@ -1,0 +1,59 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "VN-TRC-AMOUNT-001: Whole non-negative VND up to 500,000,000,000 with commas and full-width digits",
+      "regional": true
+    },
+    "incomeField": {
+      "kind": "field",
+      "basis": "VN-TRC-FIELD-INCOME: Invalid VND income retracts non-resident PIT and recovers cleanly",
+      "regional": true
+    },
+    "daysField": {
+      "kind": "field",
+      "basis": "VN-TRC-FIELD-DAYS: Invalid daysInVietnam (<0, >366, empty, decimal) retracts residency",
+      "regional": true
+    },
+    "residency183Boundary": {
+      "kind": "boundary",
+      "basis": "VN-TRC-BOUNDARY-183D: Exact physical presence 182 vs 183 vs 184 days",
+      "regional": true
+    },
+    "residencyNear150Boundary": {
+      "kind": "boundary",
+      "basis": "VN-TRC-BOUNDARY-150D: Approaching threshold status transition 149 -> 150 -> 182",
+      "regional": true
+    },
+    "pit2026PersonalDedBoundary": {
+      "kind": "boundary",
+      "basis": "VN-TRC-BOUNDARY-DED: 2026 personal deduction 15.5M exact floor and first taxable VND",
+      "regional": true
+    },
+    "pit2026CrossoverBoundary": {
+      "kind": "boundary",
+      "basis": "VN-TRC-BOUNDARY-CROSS: 2026 resident vs 20% flat break-even between 132M and 133M VND/mo",
+      "regional": true
+    }
+  }
+}

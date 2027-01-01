@@ -1,22 +1,36 @@
 'use strict';
 
+// Thin domain adapter delegating statutory residency & PIT calculations to the
+// self-contained calculator-kit deterministic engine (calc-kit.js + calc-descriptor.js).
+// Preserves all multi-trip interval merging, rolling 12-month window, and Work Permit / TRC logic.
+const _calcKit = (typeof globalThis !== 'undefined' && globalThis.CalculatorKit)
+  ? globalThis.CalculatorKit
+  : (typeof require === 'function' ? require('./calc-kit.js') : null);
+const _calcDescriptor = (typeof globalThis !== 'undefined' && globalThis.CalculatorDescriptor)
+  ? globalThis.CalculatorDescriptor
+  : (typeof require === 'function' ? require('./calc-descriptor.js') : null);
+
+if (!_calcKit || !_calcDescriptor) {
+  throw new Error('calculator-kit runtime or descriptor failed to load');
+}
+
+const _engine = _calcKit.createCalculatorEngine(_calcDescriptor);
+
 // Annual review is a maintenance checkpoint, not a statutory sunset.
 const LAW_META = Object.freeze({
-  region: 'VN',
-  taxYear: 2026,
-  effectiveFrom: '2026-01-01',
-  reviewDue: '2026-12-31',
-  authority: "Quốc hội · 109/2025/QH15",
-  officialUrl: 'https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/12/192-vbhn-vpqh.signed.pdf'
+  region: _calcDescriptor.LAW_META.region,
+  taxYear: _calcDescriptor.LAW_META.taxYear,
+  effectiveFrom: _calcDescriptor.LAW_META.effectiveFrom,
+  reviewDue: _calcDescriptor.LAW_META.reviewDue,
+  authority: _calcDescriptor.LAW_META.authority,
+  officialUrl: _calcDescriptor.LAW_META.officialUrl
 });
 
 function needsLawReview(now = new Date()) {
-  // Both jurisdictions use UTC+7, including at the year boundary.
-  return new Date(now.getTime() + 7 * 3600000).toISOString().slice(0, 10) > LAW_META.reviewDue;
+  // Jurisdiction Asia/Ho_Chi_Minh (UTC+7), checked via calculator-kit calendar guard.
+  return _calcKit.checkLawReviewDue(_calcDescriptor.LAW_META, now).due;
 }
 
-// Vietnam 183-day tax residency, PIT (2026 Law 109/2025/QH15 & 2025 Classic),
-// and Work Permit / TRC expiry engine (Decree 219/2025/ND-CP).
 const RESIDENCY_THRESHOLD = 183;
 const WP_WINDOW_START_DAYS = 45;
 const WP_WINDOW_END_DAYS = 10;
@@ -24,36 +38,15 @@ const TAX_CHART_MIN_M = 20;
 const TAX_CHART_MAX_M = 200;
 const TAX_CHART_STEP_M = 5;
 
-const LAW2026_BRACKETS = [
-  { cap: 10_000_000, rate: 0.05 },
-  { cap: 30_000_000, rate: 0.10 },
-  { cap: 60_000_000, rate: 0.20 },
-  { cap: 100_000_000, rate: 0.30 },
-  { cap: Infinity, rate: 0.35 }
-];
-
-const CLASSIC2025_BRACKETS = [
-  { cap: 5_000_000, rate: 0.05 },
-  { cap: 10_000_000, rate: 0.10 },
-  { cap: 18_000_000, rate: 0.15 },
-  { cap: 32_000_000, rate: 0.20 },
-  { cap: 52_000_000, rate: 0.25 },
-  { cap: 80_000_000, rate: 0.30 },
-  { cap: Infinity, rate: 0.35 }
-];
+const _pitCurveCache = new Map();
 
 function parseIsoDate(str) {
   if (typeof str !== 'string') return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str.trim());
-  if (!m) return null;
-  const y = Number(m[1]);
-  const mo = Number(m[2]);
-  const d = Number(m[3]);
-  if (y < 1970 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
-  const ms = Date.UTC(y, mo - 1, d);
-  const dt = new Date(ms);
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
-  return Math.floor(ms / 86_400_000);
+  const parsed = _calcKit.parseStrictIsoDate(str);
+  if (parsed.status !== 'ok') return null;
+  const { year, dayIndex } = parsed.value;
+  if (year < 1970 || year > 2100) return null;
+  return dayIndex;
 }
 
 function formatDayIndex(dayIdx) {
@@ -84,6 +77,7 @@ function makeDefaultState(refIso = '2026-07-15') {
     windowMode: 'calendar',
     dayRule: 'inclusive',
     hasLease183: false,
+    hasForeignTaxCert: false,
     trips: [],
     monthlyGrossM: 60,
     dependents: 0,
@@ -121,6 +115,7 @@ function normalizeState(input = {}, fallbackRefIso = '2026-07-15') {
   const windowMode = raw.windowMode === 'rolling12' ? 'rolling12' : 'calendar';
   const dayRule = raw.dayRule === 'circular111' ? 'circular111' : 'inclusive';
   const hasLease183 = Boolean(raw.hasLease183);
+  const hasForeignTaxCert = Boolean(raw.hasForeignTaxCert);
   const trips = normalizeTrips(raw.trips, base.trips);
   const monthlyGrossM = Math.round(clampNumber(raw.monthlyGrossM, 5, 300, base.monthlyGrossM));
   const dependents = Math.round(clampNumber(raw.dependents, 0, 8, base.dependents));
@@ -134,6 +129,7 @@ function normalizeState(input = {}, fallbackRefIso = '2026-07-15') {
     windowMode,
     dayRule,
     hasLease183,
+    hasForeignTaxCert,
     trips,
     monthlyGrossM,
     dependents,
@@ -193,6 +189,14 @@ function getWindowBounds(refDateIso, windowMode) {
   return { startDay, endDay, startIso: formatDayIndex(startDay), endIso: formatDayIndex(endDay) };
 }
 
+function _evalEngine(params) {
+  const res = _engine.evaluate(params);
+  if (!res.actionsAllowed || !res.snapshot) {
+    throw new Error(`calculator-kit evaluation failed: ${res.reason || res.status}`);
+  }
+  return res.snapshot.outputs;
+}
+
 function evaluateResidency(state) {
   const cfg = normalizeState(state);
   const refDay = parseIsoDate(cfg.refDate);
@@ -205,21 +209,22 @@ function evaluateResidency(state) {
     const ce = Math.min(iv.endDay, window.endDay, refDay);
     if (cs > ce) continue;
     let days = ce - cs + 1;
-    // In the optional historical comparison, completed entry + exit within the evaluated window counts as 1 combined day.
+    // Optional legacy comparison: completed entry + exit within evaluated window counts as 1 day.
     if (cfg.dayRule === 'circular111' && iv.startDay === cs && iv.endDay === ce && iv.endDay < refDay && ce > cs) {
       days -= 1;
     }
     physicalDays += days;
   }
 
-  const daysTo183 = Math.max(0, RESIDENCY_THRESHOLD - physicalDays);
-  const over183 = Math.max(0, physicalDays - RESIDENCY_THRESHOLD);
-  const isTaxResident = physicalDays >= RESIDENCY_THRESHOLD || cfg.hasLease183;
-
-  let status = 'nonresident';
-  if (physicalDays >= RESIDENCY_THRESHOLD) status = 'resident';
-  else if (cfg.hasLease183) status = 'lease_resident';
-  else if (physicalDays >= 150) status = 'near';
+  const clampedDays = Math.min(366, Math.max(0, physicalDays));
+  const out = _evalEngine({
+    daysInVietnam: String(clampedDays),
+    hasTrcOr183dLease: cfg.hasLease183,
+    hasForeignTaxCert: cfg.hasForeignTaxCert,
+    vnSourcedIncomeVnd: String(cfg.monthlyGrossM * 1_000_000),
+    dependents: String(cfg.dependents),
+    taxRule: cfg.taxRule
+  });
 
   return {
     windowStart: window.startIso,
@@ -228,83 +233,108 @@ function evaluateResidency(state) {
     countedThrough: cfg.refDate,
     physicalDays,
     threshold: RESIDENCY_THRESHOLD,
-    daysTo183,
-    over183,
-    isTaxResident,
-    status,
+    daysTo183: Number(out.daysTo183),
+    over183: Number(out.over183),
+    isTaxResident: Boolean(out.isResident),
+    status: String(out.residencyStatus),
     mergedCount: merged.length
   };
 }
 
 function computeProgressiveTax(monthlyGrossVnd, dependents = 0, taxRule = 'law2026') {
   const gross = Math.max(0, Math.round(Number(monthlyGrossVnd) || 0));
-  const deps = Math.max(0, Math.round(Number(dependents) || 0));
-  const isClassic = taxRule === 'classic2025';
-  const personalDed = isClassic ? 11_000_000 : 15_500_000;
-  const depDed = isClassic ? 4_400_000 : 6_200_000;
-  const brackets = isClassic ? CLASSIC2025_BRACKETS : LAW2026_BRACKETS;
+  const deps = Math.max(0, Math.min(8, Math.round(Number(dependents) || 0)));
+  const rule = taxRule === 'classic2025' ? 'classic2025' : 'law2026';
 
-  const totalDeduction = personalDed + deps * depDed;
-  const assessable = Math.max(0, gross - totalDeduction);
+  const out = _evalEngine({
+    daysInVietnam: '183',
+    hasTrcOr183dLease: false,
+    hasForeignTaxCert: false,
+    vnSourcedIncomeVnd: String(Math.min(500_000_000_000, gross)),
+    dependents: String(deps),
+    taxRule: rule
+  });
 
-  let remaining = assessable;
-  let prevCap = 0;
-  let tax = 0;
-  let marginalRate = 0;
-
-  for (const b of brackets) {
-    if (remaining <= 0) break;
-    const span = b.cap === Infinity ? remaining : Math.min(remaining, b.cap - prevCap);
-    tax += span * b.rate;
-    marginalRate = b.rate;
-    remaining -= span;
-    prevCap = b.cap;
-  }
-
-  tax = Math.round(tax);
-  const net = Math.max(0, gross - tax);
+  const tax = Number(out.residentPitVnd);
+  const net = Number(out.residentNetVnd);
+  const assessable = Number(out.assessableVnd);
   const effectiveRate = gross > 0 ? (tax / gross) * 100 : 0;
 
   return {
     gross,
-    personalDed,
-    depDed: deps * depDed,
+    personalDed: Number(out.personalDedVnd),
+    depDed: Number(out.depDedVnd),
     assessable,
     tax,
     net,
     effectiveRate,
-    marginalRate: assessable > 0 ? marginalRate * 100 : 0
+    marginalRate: Number(out.residentMarginalRatePct)
   };
 }
 
-function evaluatePitComparison(state) {
-  const cfg = normalizeState(state);
-  const grossVnd = cfg.monthlyGrossM * 1_000_000;
-  const resident = computeProgressiveTax(grossVnd, cfg.dependents, cfg.taxRule);
-  const nonResTax = Math.round(grossVnd * 0.20);
-  const nonResident = {
-    gross: grossVnd,
-    tax: nonResTax,
-    net: Math.max(0, grossVnd - nonResTax),
-    effectiveRate: grossVnd > 0 ? 20 : 0
-  };
-  const monthlyDiff = nonResident.tax - resident.tax; // >0 means Resident pays less PIT
+function _getCachedCurveAndCrossover(dependents, taxRule) {
+  const key = `${dependents}:${taxRule}`;
+  if (_pitCurveCache.has(key)) return _pitCurveCache.get(key);
 
   const curve = [];
   for (let m = TAX_CHART_MIN_M; m <= TAX_CHART_MAX_M; m += TAX_CHART_STEP_M) {
-    const r = computeProgressiveTax(m * 1_000_000, cfg.dependents, cfg.taxRule);
+    const r = computeProgressiveTax(m * 1_000_000, dependents, taxRule);
     curve.push({ grossM: m, resRate: r.effectiveRate, resTax: r.tax });
   }
 
   let crossoverM = null;
   for (let m = TAX_CHART_MIN_M; m <= 300; m += 1) {
-    const g = m * 1_000_000;
-    const r = computeProgressiveTax(g, cfg.dependents, cfg.taxRule);
-    if (r.tax >= Math.round(g * 0.20)) {
+    const out = _evalEngine({
+      daysInVietnam: '183',
+      hasTrcOr183dLease: false,
+      hasForeignTaxCert: false,
+      vnSourcedIncomeVnd: String(m * 1_000_000),
+      dependents: String(dependents),
+      taxRule
+    });
+    if (out.monthlyDiffVnd <= 0n) {
       crossoverM = m;
       break;
     }
   }
+
+  const cached = { curve, crossoverM };
+  _pitCurveCache.set(key, cached);
+  return cached;
+}
+
+function evaluatePitComparison(state) {
+  const cfg = normalizeState(state);
+  const grossVnd = cfg.monthlyGrossM * 1_000_000;
+  const out = _evalEngine({
+    daysInVietnam: '183',
+    hasTrcOr183dLease: cfg.hasLease183,
+    hasForeignTaxCert: cfg.hasForeignTaxCert,
+    vnSourcedIncomeVnd: String(grossVnd),
+    dependents: String(cfg.dependents),
+    taxRule: cfg.taxRule
+  });
+
+  const resTax = Number(out.residentPitVnd);
+  const nonResTax = Number(out.nonResidentPitVnd);
+  const resident = {
+    gross: grossVnd,
+    personalDed: Number(out.personalDedVnd),
+    depDed: Number(out.depDedVnd),
+    assessable: Number(out.assessableVnd),
+    tax: resTax,
+    net: Number(out.residentNetVnd),
+    effectiveRate: grossVnd > 0 ? (resTax / grossVnd) * 100 : 0,
+    marginalRate: Number(out.residentMarginalRatePct)
+  };
+  const nonResident = {
+    gross: grossVnd,
+    tax: nonResTax,
+    net: Number(out.nonResidentNetVnd),
+    effectiveRate: grossVnd > 0 ? 20 : 0
+  };
+  const monthlyDiff = Number(out.monthlyDiffVnd);
+  const { curve, crossoverM } = _getCachedCurveAndCrossover(cfg.dependents, cfg.taxRule);
 
   return {
     grossM: cfg.monthlyGrossM,
@@ -324,33 +354,45 @@ function evaluatePermits(state) {
   const wpDay = parseIsoDate(cfg.wpExpiry);
   const trcDay = parseIsoDate(cfg.trcExpiry);
 
-  const wpDaysLeft = wpDay - refDay;
   let wpStatus = 'ok';
-  if (wpDaysLeft < 0) wpStatus = 'expired';
-  else if (wpDaysLeft < WP_WINDOW_END_DAYS) wpStatus = 'urgent';
-  else if (wpDaysLeft <= WP_WINDOW_START_DAYS) wpStatus = 'window';
-  else if (wpDaysLeft <= 90) wpStatus = 'prep';
+  let wpDaysLeft = null;
+  let wpWindowStart = '';
+  let wpWindowEnd = '';
+  if (wpDay !== null) {
+    wpDaysLeft = wpDay - refDay;
+    if (wpDaysLeft < 0) wpStatus = 'expired';
+    else if (wpDaysLeft < WP_WINDOW_END_DAYS) wpStatus = 'urgent';
+    else if (wpDaysLeft <= WP_WINDOW_START_DAYS) wpStatus = 'window';
+    else if (wpDaysLeft <= 90) wpStatus = 'prep';
+    wpWindowStart = formatDayIndex(wpDay - WP_WINDOW_START_DAYS);
+    wpWindowEnd = formatDayIndex(wpDay - WP_WINDOW_END_DAYS);
+  }
 
-  const trcDaysLeft = trcDay - refDay;
   let trcStatus = 'ok';
-  if (trcDaysLeft < 0) trcStatus = 'expired';
-  else if (trcDaysLeft <= 15) trcStatus = 'urgent';
-  else if (trcDaysLeft <= 45) trcStatus = 'window';
-  else if (trcDaysLeft <= 90) trcStatus = 'prep';
+  let trcDaysLeft = null;
+  let trcPrepDate = '';
+  if (trcDay !== null) {
+    trcDaysLeft = trcDay - refDay;
+    if (trcDaysLeft < 0) trcStatus = 'expired';
+    else if (trcDaysLeft <= 15) trcStatus = 'urgent';
+    else if (trcDaysLeft <= 45) trcStatus = 'window';
+    else if (trcDaysLeft <= 90) trcStatus = 'prep';
+    trcPrepDate = formatDayIndex(trcDay - 30);
+  }
 
   return {
     wp: {
       expiry: cfg.wpExpiry,
-      daysLeft: wpDay === null ? null : wpDaysLeft,
+      daysLeft: wpDaysLeft,
       status: wpStatus,
-      windowStart: formatDayIndex(wpDay - WP_WINDOW_START_DAYS),
-      windowEnd: formatDayIndex(wpDay - WP_WINDOW_END_DAYS)
+      windowStart: wpWindowStart,
+      windowEnd: wpWindowEnd
     },
     trc: {
       expiry: cfg.trcExpiry,
-      daysLeft: trcDay === null ? null : trcDaysLeft,
+      daysLeft: trcDaysLeft,
       status: trcStatus,
-      prepDate: formatDayIndex(trcDay - 30)
+      prepDate: trcPrepDate
     }
   };
 }
@@ -367,7 +409,8 @@ function computeAll(state, fallbackRefIso = '2026-07-15') {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    LAW_META, needsLawReview,
+    LAW_META,
+    needsLawReview,
     RESIDENCY_THRESHOLD,
     TAX_CHART_MIN_M,
     TAX_CHART_MAX_M,

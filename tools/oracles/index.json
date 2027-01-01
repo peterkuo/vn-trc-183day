@@ -1,0 +1,537 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "vn-trc-183day",
+  "cases": [
+    {
+      "id": "VN-TRC-CASE1-183D-EXACT",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "vn-pit-2026-law109",
+      "sourceRefs": [
+        "Circular-111/2013/TT-BTC-Art1",
+        "docs/LAW-SPEC.md#Case1"
+      ],
+      "input": {
+        "daysInVietnam": "183",
+        "hasTrcOr183dLease": false,
+        "hasForeignTaxCert": false,
+        "vnSourcedIncomeVnd": "60000000",
+        "dependents": "0",
+        "taxRule": "law2026"
+      },
+      "expected": {
+        "isResident": true,
+        "residencyStatus": "resident",
+        "daysTo183": "0",
+        "over183": "0"
+      },
+      "derivation": [
+        "daysInVietnam = 183 >= 183 => isResident = true, residencyStatus = 'resident'",
+        "daysTo183 = max(0, 183 - 183) = 0; over183 = max(0, 183 - 183) = 0"
+      ]
+    },
+    {
+      "id": "VN-TRC-CASE2-100D-100M-NONRES",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "vn-pit-2026-law109",
+      "sourceRefs": [
+        "GDT-VN-NonResident-20pct",
+        "docs/LAW-SPEC.md#Case2"
+      ],
+      "input": {
+        "daysInVietnam": "100",
+        "hasTrcOr183dLease": false,
+        "hasForeignTaxCert": false,
+        "vnSourcedIncomeVnd": "100000000",
+        "dependents": "0",
+        "taxRule": "law2026"
+      },
+      "expected": {
+        "isResident": false,
+        "residencyStatus": "nonresident",
+        "nonResidentPitVnd": "20000000",
+        "applicablePitVnd": "20000000",
+        "nonResidentEffRateBps": "2000"
+      },
+      "derivation": [
+        "daysInVietnam = 100 < 183 and no TRC/lease => non-resident",
+        "nonResidentPitVnd = round0(100,000,000 * 0.20) = 20,000,000 VND (zero deductions)"
+      ]
+    },
+    {
+      "id": "VN-TRC-CASE3-120D-50M-NONRES",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "vn-pit-2026-law109",
+      "sourceRefs": [
+        "GDT-VN-NonResident-20pct",
+        "docs/LAW-SPEC.md#Case3"
+      ],
+      "input": {
+        "daysInVietnam": "120",
+        "hasTrcOr183dLease": false,
+        "hasForeignTaxCert": false,
+        "vnSourcedIncomeVnd": "50000000",
+        "dependents": "2",
+        "taxRule": "law2026"
+      },
+      "expected": {
+        "isResident": false,
+        "residencyStatus": "nonresident",
+        "nonResidentPitVnd": "10000000",
+        "applicablePitVnd": "10000000",
+        "daysTo183": "63"
+      },
+      "derivation": [
+        "daysInVietnam = 120 < 183 and no TRC/lease => non-resident (63 days left)",
+        "Dependents ignored for non-resident: 50,000,000 * 0.20 = 10,000,000 VND"
+      ]
+    },
+    {
+      "id": "VN-TRC-CASE4-90D-TRC-NO-CERT",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "vn-pit-2026-law109",
+      "sourceRefs": [
+        "Circular-111/2013/TT-BTC-Art1",
+        "docs/LAW-SPEC.md#Case4"
+      ],
+      "input": {
+        "daysInVietnam": "90",
+        "hasTrcOr183dLease": true,
+        "hasForeignTaxCert": false,
+        "vnSourcedIncomeVnd": "60000000",
+        "dependents": "0",
+        "taxRule": "law2026"
+      },
+      "expected": {
+        "isResident": true,
+        "residencyStatus": "lease_resident",
+        "daysTo183": "93",
+        "applicablePitVnd": "5400000"
+      },
+      "derivation": [
+        "90 < 183 but hasTrcOr183dLease=true and hasForeignTaxCert=false => deemed Tax Resident",
+        "2026 PIT on 60M (0 dep): assessable 44.5M => 10M*5% + 20M*10% + 14.5M*20% = 5,400,000 VND"
+      ]
+    },
+    {
+      "id": "VN-TRC-CASE5-182D-200M-NONRES",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "vn-pit-2026-law109",
+      "sourceRefs": [
+        "Circular-111/2013/TT-BTC-Art1",
+        "GDT-VN-NonResident-20pct",
+        "docs/LAW-SPEC.md#Case5"
+      ],
+      "input": {
+        "daysInVietnam": "182",
+        "hasTrcOr183dLease": false,
+        "hasForeignTaxCert": false,
+        "vnSourcedIncomeVnd": "200000000",
+        "dependents": "0",
+        "taxRule": "law2026"
+      },
+      "expected": {
+        "isResident": false,
+        "residencyStatus": "near",
+        "daysTo183": "1",
+        "nonResidentPitVnd": "40000000",
+        "applicablePitVnd": "40000000"
+      },
+      "derivation": [
+        "daysInVietnam = 182 < 183 (>=150 => 'near', 1 day left) => non-resident",
+        "nonResidentPitVnd = 200,000,000 * 0.20 = 40,000,000 VND"
+      ]
+    },
+    {
+      "id": "VN-TRC-TRC-OVERRIDDEN-BY-FOREIGN-CERT",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-pit-2026-law109",
+      "sourceRefs": [
+        "Circular-111/2013/TT-BTC-Art1"
+      ],
+      "input": {
+        "daysInVietnam": "90",
+        "hasTrcOr183dLease": true,
+        "hasForeignTaxCert": true,
+        "vnSourcedIncomeVnd": "100000000",
+        "dependents": "0",
+        "taxRule": "law2026"
+      },
+      "expected": {
+        "isResident": false,
+        "residencyStatus": "nonresident",
+        "applicablePitVnd": "20000000"
+      },
+      "derivation": [
+        "daysInVietnam = 90 < 183 and hasForeignTaxCert = true overrides TRC/lease test",
+        "Therefore non-resident => flat 20% = 20,000,000 VND"
+      ]
+    },
+    {
+      "id": "VN-TRC-183D-OVERRIDES-FOREIGN-CERT",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-pit-2026-law109",
+      "sourceRefs": [
+        "Circular-111/2013/TT-BTC-Art1"
+      ],
+      "input": {
+        "daysInVietnam": "183",
+        "hasTrcOr183dLease": false,
+        "hasForeignTaxCert": true,
+        "vnSourcedIncomeVnd": "60000000",
+        "dependents": "0",
+        "taxRule": "law2026"
+      },
+      "expected": {
+        "isResident": true,
+        "residencyStatus": "resident",
+        "applicablePitVnd": "5400000"
+      },
+      "derivation": [
+        "daysInVietnam = 183 >= 183 holds even when hasForeignTaxCert = true",
+        "Resident 2026 PIT on 60M = 5,400,000 VND"
+      ]
+    },
+    {
+      "id": "VN-TRC-PIT2026-60M-0DEP",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "vn-pit-2026-law109",
+      "sourceRefs": [
+        "Law-109/2025/QH15",
+        "Resolution-110/2025/UBTVQH15"
+      ],
+      "input": {
+        "daysInVietnam": "200",
+        "hasTrcOr183dLease": false,
+        "hasForeignTaxCert": false,
+        "vnSourcedIncomeVnd": "60000000",
+        "dependents": "0",
+        "taxRule": "law2026"
+      },
+      "expected": {
+        "personalDedVnd": "15500000",
+        "depDedVnd": "0",
+        "assessableVnd": "44500000",
+        "residentPitVnd": "5400000",
+        "residentNetVnd": "54600000",
+        "residentMarginalRatePct": "20",
+        "residentEffRateBps": "900",
+        "nonResidentPitVnd": "12000000",
+        "monthlyDiffVnd": "6600000",
+        "over183": "17"
+      },
+      "derivation": [
+        "assessable = 60M - 15.5M = 44.5M VND",
+        "5% on 10M = 0.5M; 10% on 20M = 2.0M; 20% on 14.5M = 2.9M => total 5,400,000 VND",
+        "effRate = 5.4M / 60M = 900 bps (9.0%); diff = 12M - 5.4M = 6.6M VND"
+      ]
+    },
+    {
+      "id": "VN-TRC-PIT2025-60M-0DEP",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "vn-pit-2026-law109",
+      "sourceRefs": [
+        "vn-trc-183day/tools/verify.mjs"
+      ],
+      "input": {
+        "daysInVietnam": "200",
+        "hasTrcOr183dLease": false,
+        "hasForeignTaxCert": false,
+        "vnSourcedIncomeVnd": "60000000",
+        "dependents": "0",
+        "taxRule": "classic2025"
+      },
+      "expected": {
+        "personalDedVnd": "11000000",
+        "assessableVnd": "49000000",
+        "residentPitVnd": "9000000",
+        "residentMarginalRatePct": "25",
+        "nonResidentPitVnd": "12000000",
+        "monthlyDiffVnd": "3000000"
+      },
+      "derivation": [
+        "2025 Classic: assessable = 60M - 11M = 49M VND",
+        "5M*5% (250k) + 5M*10% (500k) + 8M*15% (1.2M) + 14M*20% (2.8M) + 17M*25% (4.25M) = 9,000,000 VND"
+      ]
+    },
+    {
+      "id": "VN-TRC-PIT2026-DEDUCTION-FLOOR",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-pit-2026-law109",
+      "sourceRefs": [
+        "Resolution-110/2025/UBTVQH15"
+      ],
+      "input": {
+        "daysInVietnam": "183",
+        "hasTrcOr183dLease": false,
+        "hasForeignTaxCert": false,
+        "vnSourcedIncomeVnd": "15500000",
+        "dependents": "0",
+        "taxRule": "law2026"
+      },
+      "expected": {
+        "assessableVnd": "0",
+        "residentPitVnd": "0",
+        "residentMarginalRatePct": "0",
+        "residentEffRateBps": "0",
+        "nonResidentPitVnd": "3100000"
+      },
+      "derivation": [
+        "gross = 15.5M = personal deduction => assessable = 0, PIT = 0, marginalRate = 0%"
+      ]
+    },
+    {
+      "id": "VN-TRC-PIT2026-CROSSOVER-132M-133M",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-pit-2026-law109",
+      "sourceRefs": [
+        "Law-109/2025/QH15"
+      ],
+      "input": {
+        "daysInVietnam": "200",
+        "hasTrcOr183dLease": false,
+        "hasForeignTaxCert": false,
+        "vnSourcedIncomeVnd": "133000000",
+        "dependents": "0",
+        "taxRule": "law2026"
+      },
+      "expected": {
+        "assessableVnd": "117500000",
+        "residentPitVnd": "26625000",
+        "residentMarginalRatePct": "35",
+        "nonResidentPitVnd": "26600000",
+        "monthlyDiffVnd": "-25000"
+      },
+      "derivation": [
+        "assessable = 133M - 15.5M = 117.5M",
+        "0.5M + 2.0M + 6.0M + 12.0M + 17.5M*0.35 (6.125M) = 26,625,000 VND",
+        "flat 20% = 26,600,000 VND => diff = -25,000 VND (non-resident flat 20% cheaper)"
+      ]
+    },
+    {
+      "id": "VN-TRC-PIT2026-ZERO-INCOME",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "vn-pit-2026-law109",
+      "sourceRefs": [
+        "Law-109/2025/QH15"
+      ],
+      "input": {
+        "daysInVietnam": "0",
+        "hasTrcOr183dLease": false,
+        "hasForeignTaxCert": false,
+        "vnSourcedIncomeVnd": "0",
+        "dependents": "0",
+        "taxRule": "law2026"
+      },
+      "expected": {
+        "isResident": false,
+        "residentPitVnd": "0",
+        "nonResidentPitVnd": "0",
+        "residentEffRateBps": "0",
+        "nonResidentEffRateBps": "0",
+        "monthlyDiffVnd": "0"
+      },
+      "derivation": [
+        "Zero income => 0 tax, 0% effective rate, no division-by-zero"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "VN-TRC-AMOUNT-001: Whole non-negative VND up to 500,000,000,000 with commas and full-width digits",
+      "digits": 0,
+      "decimal": ".",
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "500000000000",
+      "grouped": [
+        "100,000,000",
+        100000000
+      ],
+      "extra": [
+        [
+          "123.45",
+          null
+        ],
+        [
+          "1,23",
+          null
+        ],
+        [
+          "１８３",
+          183
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "500000000001",
+          null
+        ],
+        [
+          "9007199254740992",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "incomeField": {
+        "basis": "VN-TRC-FIELD-INCOME: Invalid VND income retracts non-resident PIT and recovers cleanly",
+        "field": "vnSourcedIncomeVnd",
+        "outputId": "nonResidentPitVnd",
+        "valid": [
+          "100000000",
+          20000000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "50000000.5",
+            null
+          ],
+          [
+            "1,2,3",
+            null
+          ],
+          [
+            "500000000001",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "50,000,000",
+            10000000
+          ]
+        ]
+      },
+      "daysField": {
+        "basis": "VN-TRC-FIELD-DAYS: Invalid daysInVietnam (<0, >366, empty, decimal) retracts residency",
+        "field": "daysInVietnam",
+        "outputId": "isResident",
+        "valid": [
+          "183",
+          true
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "367",
+            null
+          ],
+          [
+            "182.5",
+            null
+          ],
+          [
+            "182",
+            false
+          ],
+          [
+            "366",
+            true
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "residency183Boundary": {
+        "basis": "VN-TRC-BOUNDARY-183D: Exact physical presence 182 vs 183 vs 184 days",
+        "field": "daysInVietnam",
+        "outputId": "isResident",
+        "before": [
+          "182",
+          false
+        ],
+        "at": [
+          "183",
+          true
+        ],
+        "after": [
+          "184",
+          true
+        ]
+      },
+      "residencyNear150Boundary": {
+        "basis": "VN-TRC-BOUNDARY-150D: Approaching threshold status transition 149 -> 150 -> 182",
+        "field": "daysInVietnam",
+        "outputId": "residencyStatus",
+        "before": [
+          "149",
+          "nonresident"
+        ],
+        "at": [
+          "150",
+          "near"
+        ],
+        "after": [
+          "182",
+          "near"
+        ]
+      },
+      "pit2026PersonalDedBoundary": {
+        "basis": "VN-TRC-BOUNDARY-DED: 2026 personal deduction 15.5M exact floor and first taxable VND",
+        "field": "vnSourcedIncomeVnd",
+        "outputId": "residentPitVnd",
+        "before": [
+          "15500000",
+          0
+        ],
+        "at": [
+          "15500020",
+          1
+        ],
+        "after": [
+          "25500000",
+          500000
+        ]
+      },
+      "pit2026CrossoverBoundary": {
+        "basis": "VN-TRC-BOUNDARY-CROSS: 2026 resident vs 20% flat break-even between 132M and 133M VND/mo",
+        "field": "vnSourcedIncomeVnd",
+        "outputId": "monthlyDiffVnd",
+        "before": [
+          "132000000",
+          125000
+        ],
+        "at": [
+          "133000000",
+          -25000
+        ],
+        "after": [
+          "134000000",
+          -175000
+        ]
+      }
+    }
+  }
+}

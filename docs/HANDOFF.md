@@ -5,7 +5,25 @@
 - **Slug / Repo**：`vn-trc-183day` / `peterkuo/vn-trc-183day`（待 GH 發布員建倉）
 - **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，ISO 3166-1 alpha-2 地區代碼：**`VN`**（公開清單 `webApps` 標記 `data-region="VN"`）。
 - **語系政策**：產品內文 UI 提供目標國母語（`vi`）＋英文（`en`），其餘首選語系依 `webapp-kit/languages.md` 自動回退 `en`；`tools/directory-names.json` 已填齊全 18 語系簡短名稱並附越南地區標示。
-- **目前版本**：`v001 · Beta`（`version.js` 為 `v001`，頁首低調顯示 `v001 · Beta by TaiOne`）。
+- **目前版本**：`v002 · Beta`（`version.js` 為 `v002`，頁首低調顯示 `v002 · Beta by TaiOne`）。
+
+## 2027-01-01 · v002 Beta · A 軌 `calculator-kit` 同位取代完成
+
+- **架構換代**：依 `docs/LAW-SPEC.md`（`R0-VERIFIED`）建立 `tools/calculator-kit/descriptor.json`（含 `vn-pit-2026-law109` 單一 `[2026-01-01, 2027-01-01)` 規則組、保留 `reviewDue: 2026-12-31` 不自動順延）與獨立 `tools/oracles/index.json`（12 組獨立案例＋7 組 R230 探針）；以 `compileCalculatorPackage` 編譯安裝 16 個自包含檔案（含 `calc-kit.js`、`calc-descriptor.js`、`tools/batch-profile.json`、`tools/batch-probes.mjs` 與鎖檔）。
+- **零功能閹割（Parity Matrix 全項保留／改善）**：`calc.js` 轉為薄轉接層，核心居留判定、2026 5 級距／2025 7 級距累進稅、非居民 20% 與月差額皆委託 `CalculatorKit.createCalculatorEngine`；完整保留多段停留重疊合併、滾動 12 個月、逆序拒絕保留草稿、Circular 111 比較切換、`missingReference` 跨重載持久、Work Permit Decree 219（45–10 天）與 TRC 倒數、SVG 曲線、Undo Toast、`vi`+`en` 與雙導流按鈕。
+- **缺陷修正與 2026-12-28 P2 微拋光**：
+  1. `descriptor.json` 與 `calc.js` 正式支援 `hasForeignTaxCert`（`<183` 天且持外國稅務居民證明可推翻 TRC/租約認定；`≥183` 天仍屬居民）。
+  2. `evaluatePermits` 空到期日不再回傳 `1969-11-16` 內部字串，改乾淨回傳 `''`。
+  3. 剛好 183 天改顯示 `Tax resident (183-day threshold met)` / `Cá nhân cư trú (đã đạt ngưỡng 183 ngày)`，不再顯示 `+0`。
+  4. `#missingDate` 補雙語 `missingDateHint` 提示；`#tripStart` 預設起始日於曆年模式自動夾限在當年 `01-01`。
+- **儲存相容與回退**：保留既有 `vn-trc-183day.state.v1` 與 `vn-trc-183day.language`，通過 `v1 -> v2(+1 trip) -> rollback v001 -> re-upgrade` 零資料遺失演練；`sw.js` 補 `./calc-kit.js` 與 `./calc-descriptor.js`，`offline.html` 已重建同步。
+- **全套驗收結果**：
+  - 三方對拍（舊版 `calc.js` × `calculator-kit` × 獨立 Oracle）：1,500 組（含邊界與固定種子隨機）＋300 組轉接層全欄位比對＋6,000 次不變量驗證；`0` 退步、`0` 未決差異、1 筆預期增強（`VN-TRC-TRC-OVERRIDDEN-BY-FOREIGN-CERT`）。
+  - 雙向突變測試：6/6 命中攔截。
+  - `node --test tools/verify.mjs`：21/21 PASS；`node --test tools/regression.test.mjs`：4/4 PASS。
+  - `node tools/verify-calc-app.mjs vn-trc-183day --require-law-spec --smoke`：`ok: true`（12 Oracle、7 R230、strict lint `0 error / 0 warn`、smoke `8/8 gates`）。
+  - 無頭 Chromium 實看截圖（`1280×800` 與 `390×844`、R203 最短路徑、逆序拒絕、剛好 183 天、`?` 彈窗切 `vi`、`file://offline.html`）：0 error、0 水平溢位、手機熱區全數 ≥ 44×44px，自評 **94/100（0 P0 / 0 P1）**。
+- **備註**：本對話完成 `v001` 封存、進版 `v002` 提交推送與 `directory-queue` 投遞；既有 2026-12-28 歷史紀錄保留於下方。
 
 ## 預覽編號與離線單檔
 - 已執行 `node tools/icons.mjs` 產生 `icons/app-180.png`、`app-192.png`、`app-512.png`。
