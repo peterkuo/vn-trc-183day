@@ -737,3 +737,6 @@ output, .num { overflow-wrap: anywhere }
 
 #alternateRule, #tripError, #missingDate { color: #98391a }
 .missing-reference :is(.hero-metric,.progress-wrap,#statusPill,#windowRange,#tripTotalNote,.permit-meta,.permit-head .status-pill) { visibility: hidden }
+
+.share-result-bar { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.share-result-bar button { min-height: 44px; padding: .45rem .9rem; }
